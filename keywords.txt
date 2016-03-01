@@ -6,7 +6,7 @@
 # Datatypes (KEYWORD1)
 #######################################
 
-ACACPWM	KEYWORD1
+ACZCPWM	KEYWORD1
 
 #######################################
 # Methods and Functions (KEYWORD2)
