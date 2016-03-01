@@ -46,6 +46,9 @@ const uint16_t pwmDither = 4;   // 0 <= pwmDither <= 16
 // sense line (control SSR's using the same phase AC power).
 //
 
+#include <ACZCPWM.h>
+#include <TimerOne.h> // required dependency
+
 ACZCPWM pwm;
 
 void setup()
