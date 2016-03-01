@@ -1,0 +1,16 @@
+#######################################
+# Syntax Coloring Map For ACZCPWM Library
+#######################################
+
+#######################################
+# Datatypes (KEYWORD1)
+#######################################
+
+ACACPWM	KEYWORD1
+
+#######################################
+# Methods and Functions (KEYWORD2)
+#######################################
+
+setDuty	KEYWORD2
+setDutyFixed16_16 KEYWORD2

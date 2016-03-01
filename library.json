@@ -1,0 +1,19 @@
+{
+  "name": "ACZCPWM",
+  "keywords": "Zero-Cross, PWM, AC, Dithered PWM",
+  "description": "This is a precision driver to control a zero-cross solid state relay.",
+  "url": "https://github.com/wmacevoy/ACZCPWM/wiki"
+  "include": "ACZCPWM",
+  "authors":
+  [
+    {
+      "name": "Warren MacEvoy"
+    }
+  ],
+  "repository":
+  {
+    "type": "git",
+    "url": "https://github.com/wmacevoy/ACZCPWM.git"
+  },
+  "frameworks": "arduino"
+}
