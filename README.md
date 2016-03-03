@@ -37,7 +37,7 @@ This library solves these problems with a simple API to drive multiple ZC-SSR's 
 
 * A pin that supports interrupt-on-change (like pin 2 of the UNO) must be tied (via a 100kΩ resistor) to the hot/phase wire of the mains power to detect the zero cross.
 
-* A ground (GND) line must be tied (via a 100kΩ resistor) to the neutral write of the mains power for the phase fluxuation to reliably generate an interrupt above.
+* A ground (GND) line must be tied (via a 100kΩ resistor) to the neutral write of the mains power for the phase fluxuation to reliably generate the interrupt above.
 
 ## Coding
 
