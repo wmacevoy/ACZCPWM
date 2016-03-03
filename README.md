@@ -17,7 +17,7 @@ For accurate power applications, accounting for zero-cross can be difficult beca
 
 * The number of cycles in AC (50/60 Hertz) is limited compared to DC PWM.  For example a simple analogWrite to the control line for a ZC SSR would be useless.
 
-* In traditional PWM control (ignoring the zero cross), you are subject to a relatively large "aliasing" error.  For example, cycling 10 times per second at 60 Hz can create a 17% error in power depending on where the zero cross falls.
+* In traditional PWM control (ignoring the zero cross), you are subject to a relatively large "aliasing" error.  For example, cycling 10 times per second at 60 Hz can create an 8% error in power depending on where the zero cross falls.
 
 * To acheive finer control, a large interval is needed.  For example, to achieve about 1% accuracy, you would need a pulse width time of about 1 second for enough pulses.  For 0.1% accuracy you would need 8.3 second pulses.
 
