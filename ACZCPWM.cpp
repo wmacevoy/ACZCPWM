@@ -1,10 +1,9 @@
-//#include <TimerOne.h>
-
-#include "ACZCPWM.h"
-
 #include <Arduino.h>
+
 #include <stdint.h>
-#include "TimerOne.h"
+#include <ACZCPWM.h>
+
+#include <TimerOne.h>
 
 static uint16_t reverse(uint16_t bits);
 
@@ -39,6 +38,8 @@ void ACZCPWM::setup(uint8_t _zeroCrossDetectPin, uint8_t _ssrControlPin, uint8_t
   zeroCrossDetectPin = _zeroCrossDetectPin;
   ssrControlPin = _ssrControlPin;
   period = _period;
+  if (_dither < 0) _dither=0;
+  if (_dither > 16) _dither=16;
   dither = _dither;
   crossCounter = 0;
   ditherCounter = 0;
@@ -51,6 +52,14 @@ void ACZCPWM::setup(uint8_t _zeroCrossDetectPin, uint8_t _ssrControlPin, uint8_t
 
   Timer1.initialize(1e6/300);
   Timer1.attachInterrupt(timeout);
+}
+
+double ACZCPWM::getDuty() const {
+  return duty / 65536.0;
+}
+
+double ACZCPWM::getResolution() const {
+  return 1.0/(period*pow(2,dither+1));
 }
 
 void ACZCPWM::setDutyFixed16_16(uint32_t value) {

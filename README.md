@@ -23,6 +23,14 @@ For accurate power applications, accounting for zero-cross can be difficult beca
 
 This library solves these problems with a simple API to drive multiple ZC-SSR's in an application.  Zero cross is detected, and a dithering pattern is used so that very fine average power can be delivered.  The width of the PWM cycle can be short (even 1 pulse) and the dither (up to 16 bit) adds a flicker which provides an accurate average power level.
 
+## Setup
+
+1. Download [https://github.com/wmacevoy/ACZCPWM/archive/master.zip] and unzip into your Arduino libraries folder (so you have th file libraries/ACZCPWM/README.md in your Arduino directory).
+
+2. Download [https://github.com/PaulStoffregen/TimerOne/archive/master.zip] in the same way.
+
+3. Restart your Arduino IDE; you should see ACZCPWM and TimeOne in the File->Examples menu.
+
 ## Wiring
 
 * *NOTE* You are relying on the internal protection diods of the ATMega chips to use this simple technique.  Any board that does not have these diods (and even ones that have them) could be damaged by the +/- 170 volt signal.
@@ -30,6 +38,61 @@ This library solves these problems with a simple API to drive multiple ZC-SSR's 
 * A pin that supports interrupt-on-change (like pin 2 of the UNO) must be tied (via a 100kΩ resistor) to the hot/phase wire of the mains power to detect the zero cross.
 
 * A ground (GND) line must be tied (via a 100kΩ resistor) to the neutral write of the mains power for the phase fluxuation to reliably generate an interrupt above.
+
+## Coding
+
+Near the top of you sketch you must include this and the TimerOne library (in the IDE you can use the sketch->include library) feature.
+
+```c++
+#include <ACZCPWM.h>
+#include <TimerOne.h> // needed by ACZCPWM.h
+```
+
+Create as many pwm controllers as you need by giving them useful names
+
+```c++
+// must support interrupt-on-change
+const int zeroCrossDetectPin = 2;
+
+const int heater1Pin = 13;
+const int heater1Period = 120; // default value
+const int heater1Dither = 0; // default value (no flicker)
+
+const int heater2Pin = 12;
+const int heater2Period = 1; // smallest value
+const int heater2Dither = 16; // max value
+
+ACZCPWM heater1;
+ACZCPWM heater2;
+
+```
+
+In your `setup()`, set them up:
+
+```c++
+void setup() {
+     Serial.begin(9600);
+     heater1.setup(zeroCrossDetectPin,
+                   heater1Pin,heater1Period,heater1Dither);
+     Serial.print("heater1 resolution: ");
+     Serial.println(heater1.getResolution(),6);
+
+     heater2.setup(zeroCrossDetectPin,
+                   heater2Pin,heater2Period,heater2Dither);
+     Serial.print("heater2 resolution: ");
+     Serial.println(heater2.getResolution(),6);
+}
+
+```
+They are initially off.  In your `loop()` you can then adjust the duty as needed:
+```c++
+void loop() {
+   heater1.setDuty(analogRead(0)/1023.0);
+   heater2.setDuty(analogRead(1)/1023.0);   
+}
+
+```
+Enjoy.
 
 
 [1] http://www.crydom.com/en/tech/newsletters/solid%20statements%20-%20ssrs%20switching%20types.pdf
