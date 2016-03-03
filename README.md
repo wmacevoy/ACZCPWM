@@ -1,5 +1,5 @@
 # ACZCPWM
-This library allows accurate control of one or more zero-cross solid state relays tied to the same phase AC power (50 or 60 Hz).
+This library allows accurate control of one or more zero-cross solid state relays tied to the same phase AC power (50 or 60 Hz).  It relies on detecting the zero-cross and will <i>work poorly</i> with non zero-cross relays.
 
 ## Background
 
@@ -11,15 +11,15 @@ A zero-cross sensing solid state relay is useful for driving resistive and/or ca
 
 3. Zero cross. The device is only switched on or off when the hot line voltage crosses the ground line (120 times per second on 60 Hz AC).
 
-The device [3] is a typical low-cost ZC-SSR.  Driven by a dimmer (pot), it behaves like a chop/dimmer driver, but from a microcontroller, only the zero-cross behavior is accessible via a microcontroller.
+The device [3] is a typical low-cost ZC-SSR.  Driven by a dimmer (pot), it behaves like a chop/dimmer driver, but only the zero-cross mode is controllable via a microcontroller.
 
 For accurate power applications, accounting for zero-cross can be difficult because of the following issues
 
 * The number of cycles in AC (50/60 Hertz) is limited compared to DC PWM.  For example a simple analogWrite to the control line for a ZC SSR would be useless.
 
-* In traditional PWM control (ignoring the zero cross), you are subject to a relatively large "aliasing" error.  So cycling say 10 times per second at 50 Hz.  Leads to a 20% error in power depending on where the zero cross falls.
+* In traditional PWM control (ignoring the zero cross), you are subject to a relatively large "aliasing" error.  For example, cycling 10 times per second at 60 Hz can create a 17% error in power depending on where the zero cross falls.
 
-* To acheive finer control, a large interval is needed.  For example, to achieve about 1% accuracy, you would need a pulse width time of 1 second for enough pulses.  For 0.1% accuracy (something we achieve) you would need 10 second pulses.
+* To acheive finer control, a large interval is needed.  For example, to achieve about 1% accuracy, you would need a pulse width time of about 1 second for enough pulses.  For 0.1% accuracy (something we achieve) you would need 8.3 second pulses.
 
 This library solves these problems with a simple API to drive multiple ZC-SSR's in an application.  Zero cross is detected, and a dithering pattern is used so that very fine average power can be delivered.  The width of the PWM cycle can be short (even 1 pulse) and the dither (up to 16 bit) adds a flicker which provides an accurate average power level.
 
@@ -48,14 +48,15 @@ Near the top of you sketch you must include this and the TimerOne library (in th
 #include <TimerOne.h> // needed by ACZCPWM.h
 ```
 
-Create as many pwm controllers as you need by giving them useful names
+Now create as many pwm controllers as you need by
+giving them useful names:
 
 ```c++
 // must support interrupt-on-change
 const int zeroCrossDetectPin = 2;
 
-const int heater1Pin = 13;
-const int heater1Period = 120; // default value
+const int heater1Pin = 13; // any digital pin to control relay
+const int heater1Period = 120; // default value (1 second in US)
 const int heater1Dither = 0; // default value (no flicker)
 
 const int heater2Pin = 12;
