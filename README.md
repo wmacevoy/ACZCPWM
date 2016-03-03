@@ -19,15 +19,15 @@ For accurate power applications, accounting for zero-cross can be difficult beca
 
 * In traditional PWM control (ignoring the zero cross), you are subject to a relatively large "aliasing" error.  For example, cycling 10 times per second at 60 Hz can create a 17% error in power depending on where the zero cross falls.
 
-* To acheive finer control, a large interval is needed.  For example, to achieve about 1% accuracy, you would need a pulse width time of about 1 second for enough pulses.  For 0.1% accuracy (something we achieve) you would need 8.3 second pulses.
+* To acheive finer control, a large interval is needed.  For example, to achieve about 1% accuracy, you would need a pulse width time of about 1 second for enough pulses.  For 0.1% accuracy you would need 8.3 second pulses.
 
-This library solves these problems with a simple API to drive multiple ZC-SSR's in an application.  Zero cross is detected, and a dithering pattern is used so that very fine average power can be delivered.  The width of the PWM cycle can be short (even 1 pulse) and the dither (up to 16 bit) adds a flicker which provides an accurate average power level.
+This library solves these problems with a simple API to drive multiple ZC-SSR's in an application.  Zero cross is detected, and a dithering pattern is used so that very fine average power can be delivered.  The period of the PWM cycle can be short (even 1 pulse) and the dither (up to 16 bit) adds a flicker which provides an accurate average power level.
 
 ## Setup
 
-1. Download [https://github.com/wmacevoy/ACZCPWM/archive/master.zip] and unzip into your Arduino libraries folder (so you have th file libraries/ACZCPWM/README.md in your Arduino directory).
+1. Download [https://github.com/wmacevoy/ACZCPWM/archive/master.zip] and unzip into your Arduino libraries folder (so you have th file libraries/ACZCPWM/README.md in your Arduino directory).  For example, on a Mac this creates `$HOME/Documents/Arduino/libraries/ACZCPWM/ACZCPWM.h` among other files.
 
-2. Download [https://github.com/PaulStoffregen/TimerOne/archive/master.zip] in the same way.
+2. Download [https://github.com/PaulStoffregen/TimerOne/archive/master.zip] in the same way. ACZCPWM uses the TimerOne library.
 
 3. Restart your Arduino IDE; you should see ACZCPWM and TimeOne in the File->Examples menu.
 
