@@ -2,9 +2,15 @@
 #include <PID_AutoTune_v0.h>
 #include <Adafruit_MAX31855.h>
 #include <SPI.h>
+
+// needed for K-Type thermocouple
+// https://github.com/wmacevoy/Adafruit-MAX31855-library
 #include <Adafruit_KHighResMAX31855.h>
 #include <ACZCPWM.h>
-#include <TimerOne.h> // needed for ACZCPWM
+
+// needed for ACZCPWM
+// https://github.com/PaulStoffregen/TimerOne
+#include <TimerOne.h> 
 
 #define H(h) (double(h)*3600.0)
 #define M(m) (double(m)*60.0)
@@ -24,8 +30,11 @@ const struct {
   { H(0.00),F( 100)},
   { H(0.25),F( 500)},
   { H(1.00),F(1000)},
-  { H(2.00),F(1000)},
-  { H(5.00),F( 100)}
+  { H(1.20),F(1400)},
+  { H(1.50),F(1400)},
+  { H(2.10),F(920)},
+  { H(3.00),F(920)},
+  { H(3.20),F(100)}
 };
 
 const int nTimeVsTemps = sizeof(timeVsTemps)/sizeof(timeVsTemps[0]);
@@ -37,13 +46,15 @@ double temperatureProfile(double t)
       t >= timeVsTemps[nTimeVsTemps-1].time) return 0;
 
   int i=1;
-  while (i < nTimeVsTemps && t <= timeVsTemps[i].time) {
+  while (i < nTimeVsTemps-1 && t >= timeVsTemps[i].time) {
     ++i;
   }
+
   double t0=timeVsTemps[i-1].time, t1=timeVsTemps[i].time;
   double k0=timeVsTemps[i-1].temp, k1=timeVsTemps[i].temp;
 
-  return (k1)*(t-t0)/(t1-t0)+(k0)*(t1-t)/(t1-t0);
+  double k=(k1)*(t-t0)/(t1-t0)+(k0)*(t1-t)/(t1-t0);
+  return k;
 }
 
 const uint8_t zeroCrossDetectPin = 2;
@@ -85,9 +96,9 @@ void thermocoupleSetup() {
 }
 
 // PID config
-double Kp = 2.0;
-double Ki = 5.0;
-double Kd = 1.0;
+double Kp = 1.0;
+double Ki = 2.5;
+double Kd = 0.5;
 double temperatureMeasured;
 double powerOutput;
 double temperatureGoal;
@@ -142,6 +153,7 @@ void serialLoop()
     Serial.print(" rel_err=");
     Serial.print((temperatureMeasured-temperatureGoal)/temperatureGoal,6);
     Serial.print(" duty="); Serial.print(powerOutput/255.0,3);
+    Serial.print(" temps="); Serial.print(nTimeVsTemps);
     Serial.println();
   }
 }

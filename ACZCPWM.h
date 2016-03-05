@@ -9,7 +9,7 @@ class ACZCPWM
 
  public: void setup(uint8_t _zeroCrossDetectPin,
                     uint8_t _ssrControlPin,
-                    uint8_t _period=120,
+                    uint16_t _period=120,
                     uint8_t _dither=0);
  public: void setDutyFixed16_16(uint32_t value);
  public: void setDuty(double value);
@@ -18,7 +18,7 @@ class ACZCPWM
 
  private: uint8_t zeroCrossDetectPin;
  private: uint8_t ssrControlPin;
- private: uint8_t period;
+ private: uint16_t period;
  private: uint8_t dither;
  private: uint16_t crossCounter;
  private: uint16_t ditherCounter;

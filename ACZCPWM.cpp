@@ -33,7 +33,7 @@ void ACZCPWM::cross()
   countdown = 2;
 }
 
-void ACZCPWM::setup(uint8_t _zeroCrossDetectPin, uint8_t _ssrControlPin, uint8_t _period, uint8_t _dither) {
+void ACZCPWM::setup(uint8_t _zeroCrossDetectPin, uint8_t _ssrControlPin, uint16_t _period, uint8_t _dither) {
   noInterrupts();
   zeroCrossDetectPin = _zeroCrossDetectPin;
   ssrControlPin = _ssrControlPin;
@@ -43,7 +43,6 @@ void ACZCPWM::setup(uint8_t _zeroCrossDetectPin, uint8_t _ssrControlPin, uint8_t
   dither = _dither;
   crossCounter = 0;
   ditherCounter = 0;
-  countdown = 0;
   duty=0;
   pinMode(ssrControlPin,OUTPUT);
   pinMode(zeroCrossDetectPin,INPUT);
@@ -81,7 +80,7 @@ void ACZCPWM::setDutyFixed16_16(uint32_t value) {
 void ACZCPWM::setDuty(double value) {
   if (value > 1) value = 1;
   if (value < 0) value = 0;
-  setDutyFixed16_16((value*(1<<16))+0.5);
+  setDutyFixed16_16((value*65535)+0.5);
 }
 
 void ACZCPWM::pulse()
