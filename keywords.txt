@@ -13,4 +13,4 @@ ACZCPWM	KEYWORD1
 #######################################
 
 setDuty	KEYWORD2
-setDutyFixed16_16 KEYWORD2
+setDutyFixed16_16	KEYWORD2

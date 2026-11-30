@@ -23,29 +23,101 @@ For accurate power applications, accounting for zero-cross can be difficult beca
 
 This library solves these problems with a simple API to drive multiple ZC-SSR's in an application.  Zero cross is detected, and a dithering pattern is used so that very fine average power can be delivered.  The period of the PWM cycle can be short (even 1 pulse) and the dither (up to 16 bit) adds a flicker which provides an accurate average power level.
 
-## Setup
+## Supported boards
 
-1. Download [https://github.com/wmacevoy/ACZCPWM/archive/master.zip] and unzip into your Arduino libraries folder (so you have th file libraries/ACZCPWM/README.md in your Arduino directory).  For example, on a Mac this creates `$HOME/Documents/Arduino/libraries/ACZCPWM/ACZCPWM.h` among other files.
+AVR boards with an ATmega Timer0: Uno, Nano, Pro Mini, Mega, Leonardo, Micro and similar.  The library has no other dependencies.
 
-2. Download [https://github.com/PaulStoffregen/TimerOne/archive/master.zip] in the same way. ACZCPWM uses the TimerOne library.
+For timing, it borrows the Timer0 compare-B interrupt.  Arduino already runs Timer0 for `millis()`/`micros()` and uses only its overflow interrupt, so the library changes no timer settings.  `millis()`, `delay()`, `analogWrite()` on every pin, `Servo` and `tone()` all keep working.  The only conflict is with another library that also defines `TIMER0_COMPB_vect`; the sketch would fail to link with a "multiple definition" error.
 
-3. Restart your Arduino IDE; you should see ACZCPWM and TimeOne in the File->Examples menu.
+## Installation
+
+- Arduino IDE (Library Manager)
+  1. Open Tools → Manage Libraries… (or Sketch → Include Library → Manage Libraries…).
+  2. Search for “ACZCPWM” and click Install.
+  3. Examples will appear under File → Examples → ACZCPWM.
+
+- Arduino CLI
+
+```bash
+arduino-cli core update-index
+arduino-cli core install arduino:avr
+arduino-cli lib update-index
+arduino-cli lib install ACZCPWM
+# Compile the basic example for Arduino Uno
+arduino-cli compile --fqbn arduino:avr:uno examples/ACZCPWM_Basic/ACZCPWM_Basic.ino
+```
+
+- PlatformIO (optional)
+
+Add to your `platformio.ini`:
+
+```ini
+[env:uno]
+platform = atmelavr
+board = uno
+framework = arduino
+lib_deps =
+  wmacevoy/ACZCPWM
+```
+
+If the library is not yet available in the PlatformIO registry, you can replace `wmacevoy/ACZCPWM` with the Git URL `https://github.com/wmacevoy/ACZCPWM`.
 
 ## Wiring
 
-* *NOTE* You are relying on the internal protection diods of the ATMega chips to use this simple technique.  Any board that does not have these diods (and even ones that have them) could be damaged by the +/- 170 volt signal.
+> **WARNING: This project works with mains voltage (120/230 V AC), which can kill you.**
+> Build the mains side on a proper board inside an enclosure, never on a solderless breadboard.
+> Unplug it before touching anything.  If you are not trained to work with mains wiring, get help from someone who is.
+> NO WARRANTY: you use this information at your own risk.
 
-* A pin that supports interrupt-on-change (like pin 2 of the UNO) must be tied (via a 100kΩ resistor) to the hot/phase wire of the mains power to detect the zero cross.
+The library needs two things from the hardware: a zero-cross signal on an interrupt pin, and an output pin driving a zero-cross solid state relay (SSR).  The zero-cross signal **must be galvanically isolated** from mains.  Never connect an Arduino pin to mains through resistors alone.
 
-* A ground (GND) line must be tied (via a 100kΩ resistor) to the neutral write of the mains power for the phase fluxuation to reliably generate the interrupt above.
+### Zero-cross detector (H11AA1 optocoupler)
+
+The H11AA1 is an optocoupler with two LEDs connected in reverse parallel, so it conducts on both halves of the AC cycle.  The phototransistor is on for most of each half-cycle and turns off briefly as the line voltage passes through zero.  With a pull-up resistor, this gives a short HIGH pulse at every zero cross (100 or 120 per second).
+
+```
+   MAINS SIDE (dangerous)       ║ isolation ║   ARDUINO SIDE (low voltage)
+                                ║           ║
+                          +-----------------------+
+ AC hot ---[R1]---[R2]----| 1  LED pair    base 6 |--- (leave open)
+                          |                       |
+ AC neutral --------------| 2         collector 5 |---+------------ Pin 2
+                          |                       |   |
+                          | 3  (NC)     emitter 4 |-+ +--[47kΩ]---- +5V (or 3.3V)
+                          +-----------------------+ |
+                                ║           ║       +-------------- GND
+```
+
+| Part | 120 V / 60 Hz | 230 V / 50 Hz |
+|------|---------------|---------------|
+| R1, R2 (in series) | 22 kΩ, ½ W each | 47 kΩ, 1 W each |
+| Pull-up (pin 5 to Vcc) | 47 kΩ | 47 kΩ |
+| Optocoupler | H11AA1 | H11AA1 |
+
+Notes:
+
+* **Two series resistors** split the line voltage so that each one stays well within its voltage rating, and if one fails short the other still limits the current.  Use flameproof metal-film resistors with a voltage rating of at least 350 V.
+* **Keep the pulse under 4 ms.** The library accepts the first edge of each zero cross and ignores any others for the next 4 ms.  The HIGH pulse at each zero cross must be shorter than that, or its trailing edge will be counted as an extra crossing.  The values above give roughly 1.1 ms (120 V / 60 Hz) and 1.4 ms (230 V / 50 Hz) even with a worst-case optocoupler, so there is plenty of margin.  A square-wave detector (for example a low-voltage transformer into a divider) also works.
+* **Fail-safe.** If no zero cross is seen for about 30 ms (a failed or disconnected detector), the library turns every SSR output off.  Outputs also stay off at power-up until zero crosses are seen.  Control resumes automatically when crossings return.
+* The pull-up is required.  The library sets the pin to `INPUT`, not `INPUT_PULLUP`.  On a 3.3 V board, pull up to 3.3 V.
+* Use a pin that supports external interrupts (pin 2 or 3 on an Uno or Nano).
+* Keep mains wiring physically separated from the low-voltage side.  The H11AA1 carries the isolation, so don't bridge it with wires, ground connections or close traces.
+* A ready-made "AC zero-cross detector" module built around an H11AA1 or similar optocoupler is fine as well, as long as its output is a short pulse at each zero cross.
+
+### Solid state relay
+
+* Arduino output pin (any digital pin) → SSR control **+**
+* Arduino GND → SSR control **−**
+* Use a **zero-cross** SSR; a random-fire SSR will work poorly.  Its load side switches mains to your load; choose one rated for the load current and give it a suitable heat sink.
+
+All SSRs driven by the library must switch loads on the same AC phase as the zero-cross detector.
 
 ## Coding
 
-Near the top of you sketch you must include this and the TimerOne library (in the IDE you can use the sketch->include library) feature.
+Near the top of your sketch, include the library (in the IDE you can use Sketch → Include Library):
 
 ```c++
 #include <ACZCPWM.h>
-#include <TimerOne.h> // needed by ACZCPWM.h
 ```
 
 Now create as many pwm controllers as you need by

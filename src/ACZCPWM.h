@@ -16,6 +16,9 @@ class ACZCPWM
  public: double getDuty() const;
  public: double getResolution() const;
 
+ // Internal: called from the Timer0 compare-B interrupt.  Do not call.
+ public: static void tick();
+
  private: uint8_t zeroCrossDetectPin;
  private: uint8_t ssrControlPin;
  private: uint16_t period;
@@ -26,7 +29,11 @@ class ACZCPWM
  private: static ACZCPWM *head;
  private: ACZCPWM *chain;
  private: void pulse();
- private: static uint8_t countdown;
- private: static void timeout();
+ private: volatile bool active;
+ private: static volatile bool armed;
+ private: static volatile bool failsafe;
+ private: static volatile uint32_t lastCrossMicros;
  private: static void cross();
 };
+
+

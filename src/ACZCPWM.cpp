@@ -3,14 +3,19 @@
 #include <stdint.h>
 #include <ACZCPWM.h>
 
-#include <TimerOne.h>
+#if !defined(__AVR__) || !defined(TIMSK0) || !defined(OCIE0B) || !defined(TIMER0_COMPB_vect)
+#error "ACZCPWM needs an AVR with Timer0 compare B (Uno, Nano, Mega, Leonardo, ...)"
+#endif
 
 static uint16_t reverse(uint16_t bits);
 
 ACZCPWM* ACZCPWM::head = 0;
-uint8_t ACZCPWM::countdown = 0;
+volatile bool ACZCPWM::armed = false;
+volatile bool ACZCPWM::failsafe = true;
+volatile uint32_t ACZCPWM::lastCrossMicros = 0;
 
 ACZCPWM::ACZCPWM() {
+  active = false;
   chain = head;
   head = this;
 }
@@ -21,16 +26,79 @@ ACZCPWM::~ACZCPWM() {
   }
 }
 
-void ACZCPWM::timeout()
+//
+// Zero-cross timing
+//
+// cross() runs on every edge (CHANGE) of the zero-cross detector.  The
+// first edge of a crossing is accepted; any further edges within
+// CROSS_LOCKOUT_US of it (noise, or the other edge of a detector pulse)
+// are ignored.  An accepted edge arms the controllers.
+//
+// tick() runs from the Timer0 compare-B interrupt, about every 1.024 ms.
+// Timer0 is the timer Arduino already runs for millis()/micros(); only its
+// overflow interrupt is used by the core, so enabling compare B adds a tick
+// without changing any timer settings (analogWrite on pins 5/6 still works).
+//
+// The first tick at least PULSE_DELAY_US after an accepted edge calls
+// pulse() on every controller, so pulse() runs once per crossing, 4-5 ms
+// after the accepted edge.  That is mid-half-cycle: after the zero cross
+// that was just detected and before the next one (8.33 ms at 60 Hz, 10 ms
+// at 50 Hz), where a zero-cross SSR actually switches.  The exact phase
+// does not matter.
+//
+// Detector requirement, for a pulse-style detector (e.g. H11AA1, HIGH for
+// width w around each zero cross):
+//
+//     w < CROSS_LOCKOUT_US (4 ms)   so the trailing edge is ignored, and
+//                                   pulse() lands after the zero cross
+//
+// A square-wave detector (one edge per crossing, e.g. from a low-voltage
+// transformer) works the same way.
+//
+// Fail-safe: if no crossing is accepted for FAILSAFE_US (30 ms, about three
+// missed half-cycles), every SSR output is driven LOW (off) so a failed or
+// disconnected detector cannot leave a load stuck on.  Outputs also start
+// in fail-safe.  Control resumes once two crossings arrive within
+// FAILSAFE_US of each other, so a single stray edge cannot switch a load on.
+//
+static const uint32_t CROSS_LOCKOUT_US = 4000;
+static const uint32_t PULSE_DELAY_US = 4000;
+static const uint32_t FAILSAFE_US = 30000;
+
+ISR(TIMER0_COMPB_vect)
 {
-  if (countdown > 0 && --countdown == 0) {
-    for (ACZCPWM *p=head; p!=0; p=p->chain) p->pulse();
+  ACZCPWM::tick();
+}
+
+void ACZCPWM::tick()
+{
+  uint32_t since = micros() - lastCrossMicros;
+  if (since >= FAILSAFE_US) {
+    armed = false;
+    if (!failsafe) {
+      failsafe = true;
+      for (ACZCPWM *p=head; p!=0; p=p->chain) {
+        if (p->active) digitalWrite(p->ssrControlPin, LOW);
+      }
+    }
+  } else if (armed && since >= PULSE_DELAY_US) {
+    armed = false;
+    if (!failsafe) {
+      for (ACZCPWM *p=head; p!=0; p=p->chain) {
+        if (p->active) p->pulse();
+      }
+    }
   }
 }
 
 void ACZCPWM::cross()
 {
-  countdown = 2;
+  uint32_t now = micros();
+  uint32_t since = now - lastCrossMicros;
+  if (since < CROSS_LOCKOUT_US) return;
+  lastCrossMicros = now;
+  if (since < FAILSAFE_US) failsafe = false;
+  armed = true;
 }
 
 void ACZCPWM::setup(uint8_t _zeroCrossDetectPin, uint8_t _ssrControlPin, uint16_t _period, uint8_t _dither) {
@@ -38,7 +106,6 @@ void ACZCPWM::setup(uint8_t _zeroCrossDetectPin, uint8_t _ssrControlPin, uint16_
   zeroCrossDetectPin = _zeroCrossDetectPin;
   ssrControlPin = _ssrControlPin;
   period = _period;
-  if (_dither < 0) _dither=0;
   if (_dither > 16) _dither=16;
   dither = _dither;
   crossCounter = 0;
@@ -47,10 +114,9 @@ void ACZCPWM::setup(uint8_t _zeroCrossDetectPin, uint8_t _ssrControlPin, uint16_
   pinMode(ssrControlPin,OUTPUT);
   pinMode(zeroCrossDetectPin,INPUT);
   attachInterrupt(digitalPinToInterrupt(zeroCrossDetectPin), cross, CHANGE);
+  TIMSK0 |= _BV(OCIE0B); // piggyback on the millis() timer, see tick()
+  active = true;
   interrupts();
-
-  Timer1.initialize(1e6/300);
-  Timer1.attachInterrupt(timeout);
 }
 
 double ACZCPWM::getDuty() const {
@@ -117,3 +183,5 @@ static uint16_t reverse(uint16_t bits)
 {
   return (reverseTable[bits&0xFF]<<8)|reverseTable[bits>>8];
 }
+
+

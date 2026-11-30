@@ -1,16 +1,8 @@
 #include <PID_v1.h>
 #include <PID_AutoTune_v0.h>
-#include <Adafruit_MAX31855.h>
+#include <Adafruit_MAX31855.h> // Adafruit MAX31855 library (Library Manager)
 #include <SPI.h>
-
-// needed for K-Type thermocouple
-// https://github.com/wmacevoy/Adafruit-MAX31855-library
-#include <Adafruit_KHighResMAX31855.h>
 #include <ACZCPWM.h>
-
-// needed for ACZCPWM
-// https://github.com/PaulStoffregen/TimerOne
-#include <TimerOne.h> 
 
 #define H(h) (double(h)*3600.0)
 #define M(m) (double(m)*60.0)
@@ -19,7 +11,7 @@
 
 #define K(k) (double(k))
 #define C(c) (double(c)+273.16)
-#define F(f) ((5.0/9.0)*double(f-32.0)+273.16)
+#define DEG_F(f) ((5.0/9.0)*double(f-32.0)+273.16)
 
 // Edit this to change heating profile
 // time (increasing) vs temperatures
@@ -27,14 +19,14 @@ const struct {
   double time;
   double temp;
 } timeVsTemps [] = {
-  { H(0.00),F( 100)},
-  { H(0.25),F( 500)},
-  { H(1.00),F(1000)},
-  { H(1.20),F(1400)},
-  { H(1.50),F(1400)},
-  { H(2.10),F(920)},
-  { H(3.00),F(920)},
-  { H(3.20),F(100)}
+  { H(0.00),DEG_F( 100)},
+  { H(0.25),DEG_F( 500)},
+  { H(1.00),DEG_F(1000)},
+  { H(1.20),DEG_F(1400)},
+  { H(1.50),DEG_F(1400)},
+  { H(2.10),DEG_F(920)},
+  { H(3.00),DEG_F(920)},
+  { H(3.20),DEG_F(100)}
 };
 
 const int nTimeVsTemps = sizeof(timeVsTemps)/sizeof(timeVsTemps[0]);
@@ -58,8 +50,8 @@ double temperatureProfile(double t)
 }
 
 const uint8_t zeroCrossDetectPin = 2;
-// Arduino Pin 2  --- 100kΩ resistor to AC phase/hot (black US/brown UK)
-// Arduino GND    --- 100kΩ resistor to AC neutral (white US/blue UK)
+// Arduino Pin 2 --- isolated zero-cross detector output (H11AA1 + 47kΩ pull-up).
+// See the README Wiring section.  Never wire an Arduino pin to mains through resistors alone.
 
 
 bool tuning = false;
@@ -85,14 +77,22 @@ const uint8_t thermocoupleDOPin = 9;
 const uint8_t thermocoupleCSPin = 10;
 const uint8_t thermocoupleCLKPin = 11;
 
-// Modifed for Type K thermocouple with high resolution (slow) corrections
-Adafruit_KHighResMAX31855 thermocouple(thermocoupleCLKPin,thermocoupleCSPin,thermocoupleDOPin);
+// K-type thermocouple amplifier (software SPI)
+Adafruit_MAX31855 thermocouple(thermocoupleCLKPin,thermocoupleCSPin,thermocoupleDOPin);
 
 void thermocoupleSetup() {
   digitalWrite(thermocoupleGndPin,LOW);
   digitalWrite(thermocoupleVccPin,HIGH);
   pinMode(thermocoupleGndPin,OUTPUT);
   pinMode(thermocoupleVccPin,OUTPUT);
+  delay(500); // let the MAX31855 power up and finish a conversion
+  thermocouple.begin();
+}
+
+// Temperature in Kelvin, or NAN on a thermocouple fault (open, shorted).
+double readKelvin() {
+  double c = thermocouple.readCelsius();
+  return isnan(c) ? NAN : C(c);
 }
 
 // PID config
@@ -116,7 +116,7 @@ PID_ATune pidATune(&temperatureMeasured,&powerOutput);
 
 void pidSetup()
 {
-  temperatureMeasured = thermocouple.readKelvin();
+  temperatureMeasured = readKelvin();
   temperatureGoal = temperatureMeasured;
   pid.SetMode(pidMode);
 }
@@ -164,8 +164,13 @@ void pidLoop()
     pidTimeout += 1;
 
     temperatureGoal = temperatureProfile(t);
-    temperatureMeasured = thermocouple.readKelvin();
-    pid.Compute();
+    temperatureMeasured = readKelvin();
+    if (isnan(temperatureMeasured)) {
+      // thermocouple fault: never heat blind
+      powerOutput = 0;
+    } else {
+      pid.Compute();
+    }
     if (temperatureGoal <= 0) {
       powerOutput = 0;
     }
