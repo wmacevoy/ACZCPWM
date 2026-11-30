@@ -12,6 +12,7 @@ static uint16_t reverse(uint16_t bits);
 ACZCPWM* ACZCPWM::head = 0;
 volatile bool ACZCPWM::armed = false;
 volatile bool ACZCPWM::failsafe = true;
+volatile bool ACZCPWM::primed = false;
 volatile uint32_t ACZCPWM::lastCrossMicros = 0;
 
 ACZCPWM::ACZCPWM() {
@@ -21,9 +22,13 @@ ACZCPWM::ACZCPWM() {
 }
 
 ACZCPWM::~ACZCPWM() {
+  noInterrupts(); // tick() walks this list from an interrupt
+  if (active) digitalWrite(ssrControlPin, LOW);
+  active = false;
   for (ACZCPWM **p=&head; *p != 0; p=&((*p)->chain)) {
     if (*p == this) { *p=chain; break; }
   }
+  interrupts();
 }
 
 //
@@ -60,6 +65,9 @@ ACZCPWM::~ACZCPWM() {
 // disconnected detector cannot leave a load stuck on.  Outputs also start
 // in fail-safe.  Control resumes once two crossings arrive within
 // FAILSAFE_US of each other, so a single stray edge cannot switch a load on.
+// "primed" records that lastCrossMicros holds a real recent crossing; it is
+// cleared on entering fail-safe, so a stale lastCrossMicros (at power-up, or
+// after micros() wraps every ~71 minutes) is never mistaken for one.
 //
 static const uint32_t CROSS_LOCKOUT_US = 4000;
 static const uint32_t PULSE_DELAY_US = 4000;
@@ -75,6 +83,7 @@ void ACZCPWM::tick()
   uint32_t since = micros() - lastCrossMicros;
   if (since >= FAILSAFE_US) {
     armed = false;
+    primed = false;
     if (!failsafe) {
       failsafe = true;
       for (ACZCPWM *p=head; p!=0; p=p->chain) {
@@ -95,9 +104,10 @@ void ACZCPWM::cross()
 {
   uint32_t now = micros();
   uint32_t since = now - lastCrossMicros;
-  if (since < CROSS_LOCKOUT_US) return;
+  if (primed && since < CROSS_LOCKOUT_US) return;
   lastCrossMicros = now;
-  if (since < FAILSAFE_US) failsafe = false;
+  if (primed && since < FAILSAFE_US) failsafe = false;
+  primed = true;
   armed = true;
 }
 
@@ -144,8 +154,8 @@ void ACZCPWM::setDutyFixed16_16(uint32_t value) {
 }
 
 void ACZCPWM::setDuty(double value) {
+  if (!(value > 0)) value = 0; // also catches NaN
   if (value > 1) value = 1;
-  if (value < 0) value = 0;
   setDutyFixed16_16((value*65535)+0.5);
 }
 

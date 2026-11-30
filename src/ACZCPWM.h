@@ -32,6 +32,7 @@ class ACZCPWM
  private: volatile bool active;
  private: static volatile bool armed;
  private: static volatile bool failsafe;
+ private: static volatile bool primed;
  private: static volatile uint32_t lastCrossMicros;
  private: static void cross();
 };

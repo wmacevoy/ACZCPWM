@@ -121,6 +121,8 @@ void pidSetup()
   pid.SetMode(pidMode);
 }
 
+bool sensorFault = true; // until the first good reading
+
 double t=0;
 double pidTimeout=0;
 double serialTimeout=0;
@@ -167,8 +169,17 @@ void pidLoop()
     temperatureMeasured = readKelvin();
     if (isnan(temperatureMeasured)) {
       // thermocouple fault: never heat blind
+      sensorFault = true;
+      tuning = false; // abort any auto-tune
       powerOutput = 0;
     } else {
+      if (sensorFault) {
+        // (re)start the PID from this reading, discarding any NaN state
+        sensorFault = false;
+        powerOutput = 0;
+        pid.SetMode(MANUAL);
+        pid.SetMode(pidMode);
+      }
       pid.Compute();
     }
     if (temperatureGoal <= 0) {
@@ -178,7 +189,12 @@ void pidLoop()
 }
 
 void heaterLoop() {
-  heater.setDuty(powerOutput/255.0);
+  // Final guard, after tuneLoop() which can overwrite powerOutput.
+  if (sensorFault || temperatureGoal <= 0) {
+    heater.setDuty(0);
+  } else {
+    heater.setDuty(powerOutput/255.0);
+  }
 }
 
 void tuneLoop()
