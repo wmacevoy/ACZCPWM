@@ -16,7 +16,7 @@ jobs:
         uses: arduino/arduino-lint-action@v3
         with:
           compliance: strict
-          library-manager: submit
+          library-manager: update
 
   build:
     name: Compile Examples
