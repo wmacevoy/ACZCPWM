@@ -1,3 +1,7 @@
+// A trimmed-down version of the kiln controller this library was written for.
+// The full one, with a serial command interface for firing profiles and
+// EEPROM settings, is https://github.com/wmacevoy/kiln
+
 #include <PID_v1.h>
 #include <PID_AutoTune_v0.h>
 #include <Adafruit_MAX31855.h> // Adafruit MAX31855 library (Library Manager)

@@ -2,6 +2,8 @@
 
 **Slides:** [ACZCPWM: precise kiln control with inexpensive parts](https://wmacevoy.github.io/ACZCPWM/), an overview built around a glass kiln's annealing profile.
 
+**Motivating project:** [kiln](https://github.com/wmacevoy/kiln), the glass kiln controller this library was written for.  It is an Arduino sketch with a MAX31855 thermocouple, PID control, and a serial command interface for entering and saving firing profiles (`profile=0s 100f 1h45m 1000f ...`).
+
 This library allows accurate control of one or more zero-cross solid state relays tied to the same phase AC power (50 or 60 Hz).  It relies on detecting the zero-cross and will <i>work poorly</i> with non zero-cross relays.
 
 ## Background

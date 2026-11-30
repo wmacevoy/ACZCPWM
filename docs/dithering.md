@@ -1,6 +1,6 @@
 # Dithered whole-cycle PWM: what ACZCPWM guarantees, and why
 
-ACZCPWM controls a zero-cross solid state relay, so power can only be delivered in whole **units**: one full AC cycle by default (`fullCycle = true`), or one half-cycle (`fullCycle = false`). This note states exactly how accurately the library places those units and proves it. It also points to the established engineering work the method belongs to.
+ACZCPWM was written for a glass kiln controller ([kiln](https://github.com/wmacevoy/kiln)).  It controls a zero-cross solid state relay, so power can only be delivered in whole **units**: one full AC cycle by default (`fullCycle = true`), or one half-cycle (`fullCycle = false`). This note states exactly how accurately the library places those units and proves it. It also points to the established engineering work the method belongs to.
 
 ## The algorithm
 
@@ -61,7 +61,9 @@ First-order sigma-delta modulation (an error accumulator, as in Bresenham's line
 | State | a counter; the pattern depends only on the duty | an accumulator that carries error across duty changes |
 | Structure | PWM blocks of `period` units; plain PWM when `dither = 0` | no block structure |
 
-Bit reversal is the better fit when you can name the averaging window, as with a kiln's thermal response. Sigma-delta is better when every window matters equally.
+Bit reversal is the better fit when the duty is held steady over a window you can name.  Sigma-delta is better when every window matters equally, or when the duty changes often, as it does under a PID loop that updates every second.  For a kiln either is far finer than the thermocouple can resolve, and the PID's integral term absorbs the rest.
+
+Existing sigma-delta style implementations for AC loads include [GyverDimmer](https://github.com/GyverLibs/GyverDimmer)'s `DimmerBres` (Arduino Library Manager): a Bresenham counter stepped from the zero-cross interrupt, 8-bit, switching half-cycles.  There is also ESPHome's [sigma_delta_output](https://esphome.io/components/output/sigma_delta_output.html), which is clocked by its own `update_interval` rather than by the zero crossings.
 
 ## Verification
 
@@ -70,7 +72,7 @@ Bit reversal is the better fit when you can name the averaging window, as with a
 
 ## Related work in electrical engineering
 
-The pieces here are established. ACZCPWM combines them for zero-cross SSRs on a small microcontroller.
+None of this is new.  ACZCPWM is an application of these established techniques to zero-cross SSRs on a small microcontroller.
 
 * **Burst firing / integral-cycle control.** Switching heaters in whole AC cycles to avoid the noise of phase control is long-standing practice with thyristors and SSRs. Examples: *Burst firing control apparatus* [US 3,543,138](https://patents.google.com/patent/US3543138); *burst length proportioning* [US 3,633,094](https://uspto.report/patent/grant/3633094); *Integral cycle thyristor power controller* [US 3,761,800](https://patents.google.com/patent/US3761800A); and *Pulse frequency modulation control for a heater* [US 4,604,517](https://patents.google.com/patent/US4604517), which spreads the integral cycles out uniformly instead of in one burst.
 * **Binary rate multipliers.** The TTL [SN7497](https://www.ti.com/product/SN7497) "synchronous 6-bit binary rate multiplier" outputs $M$ evenly spread pulses per 64 clocks by gating counter states with the binary weights of $M$. Its pulse order is not identical to the bit-reversal threshold used here. A simulation over all 6-bit $M$ shows they match for only 8 of 65 values. It has the same guarantee, though: every aligned power-of-two window is within one pulse.
