@@ -23,6 +23,34 @@ For accurate power applications, accounting for zero-cross can be difficult beca
 
 This library solves these problems with a simple API to drive multiple ZC-SSR's in an application.  Zero cross is detected, and a dithering pattern is used so that very fine average power can be delivered.  The period of the PWM cycle can be short (even 1 pulse) and the dither (up to 16 bit) adds a flicker which provides an accurate average power level.
 
+## Dithering: choosing `period` and `dither`
+
+The output is built from blocks of `period` half-cycles.  In each block the SSR is on for the first *n* half-cycles, where *n* is either ⌊duty × period⌋ or one more.  Which blocks get the extra half-cycle is decided by a bit-reversed counter, which spreads them as evenly as possible over 2<sup>dither</sup> blocks.  The whole pattern repeats every
+
+> **dither cycle = period × 2<sup>dither</sup> half-cycles**
+
+**Choose `period` and `dither` so that the dither cycle is a factor of the window over which you need accurate average power**, i.e. the window is a whole number of dither cycles.  Then, while the duty is held constant:
+
+* **Every window of one dither cycle, wherever it starts, receives the requested energy rounded to the nearest half-cycle.**  Since an SSR can only deliver whole half-cycles, no switching pattern can do better.  As a fraction of full power, the error over any whole number of dither cycles is at most `getResolution()` = 1 / (period × 2<sup>dither+1</sup>).  (The duty value is itself rounded to 16 bits first, which adds at most 1/131072 of full power.  That only shows up with very long dither cycles.)
+* Each aligned sub-block of period × 2<sup>k</sup> half-cycles (k < dither) is within one half-cycle of its share, so the power is spread evenly inside the window instead of being bunched up.
+* Windows that are *not* a whole number of dither cycles have no such guarantee.  They can be off by a few half-cycles, growing slowly (roughly with log<sub>2</sub> of the number of blocks).
+
+Examples (60 Hz mains gives 120 half-cycles per second; 50 Hz gives 100):
+
+| Accurate over | Mains | `period` | `dither` | Dither cycle | `getResolution()` |
+|---|---|---|---|---|---|
+| 1 s | 60 Hz | 120 | 0 | 120 half-cycles | ±0.42 % (plain 1 s PWM) |
+| 1 s | 60 Hz | 15 | 3 | 15 × 8 = 120 | ±0.42 %, on-time spread over eight ⅛ s blocks |
+| 1 s | 50 Hz | 25 | 2 | 25 × 4 = 100 | ±0.5 % |
+| 1 min | 60 Hz | 225 | 5 | 225 × 32 = 7200 | ±0.007 % |
+| ~9 min | 60 Hz | 1 | 16 | 65536 | ±0.0008 %, but only over ~9 minute windows |
+
+These figures were checked by simulating the library's exact algorithm over random duty values.
+
+A larger dither cycle gives finer resolution but only over a longer window.  Pick the window your process actually averages over: for example, the thermal time constant of a heater.
+
+Because the library switches individual half-cycles, an odd number of on half-cycles can draw slightly more current on one polarity than the other (a small DC component).  That is harmless for resistive heaters but makes this unsuitable for transformers and motors.
+
 ## Supported boards
 
 AVR boards with an ATmega Timer0: Uno, Nano, Pro Mini, Mega, Leonardo, Micro and similar.  The library has no other dependencies.

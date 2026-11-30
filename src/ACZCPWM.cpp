@@ -130,7 +130,7 @@ void ACZCPWM::setup(uint8_t _zeroCrossDetectPin, uint8_t _ssrControlPin, uint16_
 }
 
 double ACZCPWM::getDuty() const {
-  return duty / 65536.0;
+  return duty / (65536.0 * period); // duty holds period * value in 16.16
 }
 
 double ACZCPWM::getResolution() const {
@@ -156,7 +156,7 @@ void ACZCPWM::setDutyFixed16_16(uint32_t value) {
 void ACZCPWM::setDuty(double value) {
   if (!(value > 0)) value = 0; // also catches NaN
   if (value > 1) value = 1;
-  setDutyFixed16_16((value*65535)+0.5);
+  setDutyFixed16_16((value*65536.0)+0.5); // 1.0 -> 0x10000, fully on
 }
 
 void ACZCPWM::pulse()

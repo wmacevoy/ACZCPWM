@@ -37,12 +37,12 @@ const int zeroCrossDetectPin = 2; // must support interrupt-on-change
 const int ssrControlPin = 13; // any digital pin
 
 //
-// resolution is 1 : pwmPeriod*pow(2,pwmDither+1).  More dither will be percieved
-// as flicker during operation, but creates more precise control.  For a fixed
-// duty value (0 <= duty <= 1), the output signal will quasi-repeat every pwmPeriod
-// zero-crossings of the input signal.  The amount of on time every cycle will
-// adjust by +0 or 1 to flicker (dither) in a more precise level of power on each
-// pwmPeriod on average.
+// The output pattern repeats every pwmPeriod * 2^pwmDither half-cycles (the
+// "dither cycle"; here 3 * 16 = 48 half-cycles = 0.4 s at 60 Hz).  Choose the
+// two so that the dither cycle is a factor of the window you need accurate
+// power over.  Every dither cycle then receives the requested energy rounded
+// to the nearest half-cycle: an error of at most 1 / (pwmPeriod * 2^(pwmDither+1))
+// of full power (getResolution()).  See "Dithering" in the README.
 //
 const uint16_t pwmPeriod = 3; // 1 <= pwmPeriod <= 65535
 const uint16_t pwmDither = 4;   // 0 <= pwmDither <= 16
