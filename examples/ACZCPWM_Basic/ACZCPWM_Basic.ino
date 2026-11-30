@@ -37,12 +37,13 @@ const int zeroCrossDetectPin = 2; // must support interrupt-on-change
 const int ssrControlPin = 13; // any digital pin
 
 //
-// The output pattern repeats every pwmPeriod * 2^pwmDither half-cycles (the
-// "dither cycle"; here 3 * 16 = 48 half-cycles = 0.4 s at 60 Hz).  Choose the
-// two so that the dither cycle is a factor of the window you need accurate
-// power over.  Every dither cycle then receives the requested energy rounded
-// to the nearest half-cycle: an error of at most 1 / (pwmPeriod * 2^(pwmDither+1))
-// of full power (getResolution()).  See "Dithering" in the README.
+// The library switches whole AC cycles (no DC in the load).  The output
+// pattern repeats every pwmPeriod * 2^pwmDither cycles (the "dither cycle";
+// here 3 * 16 = 48 cycles = 0.8 s at 60 Hz).  Choose the two so that the
+// dither cycle is a factor of the window you need accurate power over.
+// Every dither cycle then receives the requested energy rounded to the
+// nearest cycle: an error of at most 1 / (pwmPeriod * 2^(pwmDither+1)) of
+// full power (getResolution()).  See "Dithering" in the README.
 //
 const uint16_t pwmPeriod = 3; // 1 <= pwmPeriod <= 65535
 const uint16_t pwmDither = 4;   // 0 <= pwmDither <= 16

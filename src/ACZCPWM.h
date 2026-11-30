@@ -9,8 +9,9 @@ class ACZCPWM
 
  public: void setup(uint8_t _zeroCrossDetectPin,
                     uint8_t _ssrControlPin,
-                    uint16_t _period=120,
-                    uint8_t _dither=0);
+                    uint16_t _period=60,
+                    uint8_t _dither=0,
+                    bool _fullCycle=true);
  public: void setDutyFixed16_16(uint32_t value);
  public: void setDuty(double value);
  public: double getDuty() const;
@@ -29,6 +30,8 @@ class ACZCPWM
  private: static ACZCPWM *head;
  private: ACZCPWM *chain;
  private: void pulse();
+ private: bool fullCycle;   // switch whole AC cycles (no DC component)
+ private: bool secondHalf;  // full-cycle mode: hold the output this crossing
  private: volatile bool active;
  private: static volatile bool armed;
  private: static volatile bool failsafe;

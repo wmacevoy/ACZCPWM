@@ -25,31 +25,39 @@ This library solves these problems with a simple API to drive multiple ZC-SSR's 
 
 ## Dithering: choosing `period` and `dither`
 
-The output is built from blocks of `period` half-cycles.  In each block the SSR is on for the first *n* half-cycles, where *n* is either ⌊duty × period⌋ or one more.  Which blocks get the extra half-cycle is decided by a bit-reversed counter, which spreads them as evenly as possible over 2<sup>dither</sup> blocks.  The whole pattern repeats every
+The library switches power in whole **units**.  By default a unit is one full AC cycle (60 per second on 60 Hz mains, 50 on 50 Hz).  With `fullCycle = false` it is one half-cycle; see [Full-cycle switching](#full-cycle-switching-default) for why full cycles are the default.
 
-> **dither cycle = period × 2<sup>dither</sup> half-cycles**
+The output is built from blocks of `period` units.  In each block the SSR is on for the first *n* units, where *n* is either ⌊duty × period⌋ or one more.  Which blocks get the extra unit is decided by a bit-reversed counter, which spreads them as evenly as possible over 2<sup>dither</sup> blocks.  The whole pattern repeats every
+
+> **dither cycle = period × 2<sup>dither</sup> units**
 
 **Choose `period` and `dither` so that the dither cycle is a factor of the window over which you need accurate average power**, i.e. the window is a whole number of dither cycles.  Then, while the duty is held constant:
 
-* **Every window of one dither cycle, wherever it starts, receives the requested energy rounded to the nearest half-cycle.**  Since an SSR can only deliver whole half-cycles, no switching pattern can do better.  As a fraction of full power, the error over any whole number of dither cycles is at most `getResolution()` = 1 / (period × 2<sup>dither+1</sup>).  (The duty value is itself rounded to 16 bits first, which adds at most 1/131072 of full power.  That only shows up with very long dither cycles.)
-* Each aligned sub-block of period × 2<sup>k</sup> half-cycles (k < dither) is within one half-cycle of its share, so the power is spread evenly inside the window instead of being bunched up.
-* Windows that are *not* a whole number of dither cycles have no such guarantee.  They can be off by a few half-cycles, growing slowly (roughly with log<sub>2</sub> of the number of blocks).
+* **Every window of one dither cycle receives the requested energy rounded to the nearest unit.**  Since an SSR can only deliver whole units, no switching pattern can do better.  As a fraction of full power, the error over any whole number of dither cycles is at most `getResolution()` = 1 / (period × 2<sup>dither+1</sup>).  In full-cycle mode this holds for windows that start on a cycle boundary.  A window that starts halfway through a cycle splits one unit at each end, so its error is at most one unit (2 × `getResolution()`).  The duty value is itself rounded to 16 bits first, which adds at most 1/131072 of full power; that only shows up with very long dither cycles.
+* Each aligned sub-block of period × 2<sup>k</sup> units (k < dither) is within one unit of its share, so the power is spread evenly inside the window instead of being bunched up.
+* Windows that are *not* a whole number of dither cycles have no such guarantee.  They can be off by a few units, growing slowly (roughly with log<sub>2</sub> of the number of blocks).
 
-Examples (60 Hz mains gives 120 half-cycles per second; 50 Hz gives 100):
+Examples with the default full-cycle switching:
 
 | Accurate over | Mains | `period` | `dither` | Dither cycle | `getResolution()` |
 |---|---|---|---|---|---|
-| 1 s | 60 Hz | 120 | 0 | 120 half-cycles | ±0.42 % (plain 1 s PWM) |
-| 1 s | 60 Hz | 15 | 3 | 15 × 8 = 120 | ±0.42 %, on-time spread over eight ⅛ s blocks |
-| 1 s | 50 Hz | 25 | 2 | 25 × 4 = 100 | ±0.5 % |
-| 1 min | 60 Hz | 225 | 5 | 225 × 32 = 7200 | ±0.007 % |
-| ~9 min | 60 Hz | 1 | 16 | 65536 | ±0.0008 %, but only over ~9 minute windows |
+| 1 s | 60 Hz | 60 | 0 | 60 cycles | ±0.83 % (plain 1 s PWM) |
+| 1 s | 60 Hz | 15 | 2 | 15 × 4 = 60 | ±0.83 %, on-time spread over four ¼ s blocks |
+| 1 s | 50 Hz | 25 | 1 | 25 × 2 = 50 | ±1 % |
+| 1 min | 60 Hz | 225 | 4 | 225 × 16 = 3600 | ±0.014 % |
+| ~18 min | 60 Hz | 1 | 16 | 65536 | ±0.0008 %, but only over ~18 minute windows |
+
+A larger dither cycle gives finer resolution but only over a longer window.  Pick the window your process actually averages over: for example, the thermal time constant of a heater.  With `fullCycle = false` the same settings count half-cycles, so each window is half as long at the same `getResolution()`.
 
 These figures were checked by simulating the library's exact algorithm over random duty values.
 
-A larger dither cycle gives finer resolution but only over a longer window.  Pick the window your process actually averages over: for example, the thermal time constant of a heater.
+### Full-cycle switching (default)
 
-Because the library switches individual half-cycles, an odd number of on half-cycles can draw slightly more current on one polarity than the other (a small DC component).  That is harmless for resistive heaters but makes this unsuitable for transformers and motors.
+Switching single half-cycles can put more positive than negative half-cycles through the load.  The worst case is simple: at 50 % duty with `period = 1`, half-cycle switching turns on every second half-cycle, which is always the same polarity.  The load then sees half-wave rectified current, a large DC component (in simulation: 600 positive and 0 negative half-cycles over 10 s).  DC like that saturates transformers and motor windings, which then overheat and draw excess current.  It also puts DC on the supply, which utilities limit.
+
+In full-cycle mode, the default, the library decides once per AC cycle and holds that decision for both halves.  Every on-period is then a whole number of complete cycles, so positive and negative half-cycles are always balanced: in simulation, the imbalance over any span never exceeds one half-cycle.
+
+The cost is resolution.  Each unit is twice as long, so for the same window `getResolution()` is half as fine (or, for the same resolution, the window is twice as long).  For a purely resistive load such as a heater, where you want the finest resolution and DC is not a concern for the load itself, pass `false` as the last argument to `setup()`.
 
 ## Supported boards
 
@@ -156,7 +164,7 @@ giving them useful names:
 const int zeroCrossDetectPin = 2;
 
 const int heater1Pin = 13; // any digital pin to control relay
-const int heater1Period = 120; // default value (1 second in US)
+const int heater1Period = 60; // default value (1 second at 60 Hz)
 const int heater1Dither = 0; // default value (no flicker)
 
 const int heater2Pin = 12;
@@ -185,6 +193,8 @@ void setup() {
 }
 
 ```
+An optional fifth argument to `setup()` selects full-cycle switching (`true`, the default) or half-cycle switching (`false`); see [Dithering](#dithering-choosing-period-and-dither).
+
 They are initially off.  In your `loop()` you can then adjust the duty as needed:
 ```c++
 void loop() {

@@ -111,13 +111,15 @@ void ACZCPWM::cross()
   armed = true;
 }
 
-void ACZCPWM::setup(uint8_t _zeroCrossDetectPin, uint8_t _ssrControlPin, uint16_t _period, uint8_t _dither) {
+void ACZCPWM::setup(uint8_t _zeroCrossDetectPin, uint8_t _ssrControlPin, uint16_t _period, uint8_t _dither, bool _fullCycle) {
   noInterrupts();
   zeroCrossDetectPin = _zeroCrossDetectPin;
   ssrControlPin = _ssrControlPin;
   period = _period;
   if (_dither > 16) _dither=16;
   dither = _dither;
+  fullCycle = _fullCycle;
+  secondHalf = false;
   crossCounter = 0;
   ditherCounter = 0;
   duty=0;
@@ -159,8 +161,19 @@ void ACZCPWM::setDuty(double value) {
   setDutyFixed16_16((value*65536.0)+0.5); // 1.0 -> 0x10000, fully on
 }
 
+//
+// Called once per zero cross.  The unit of switching is one half-cycle, or,
+// in full-cycle mode (the default), one whole AC cycle: the decision is
+// made on every second crossing and held for both halves, so every on-run
+// has as many positive as negative half-cycles and the load sees no DC.
+// period counts units, and the dither cycle is period * 2^dither units.
+//
 void ACZCPWM::pulse()
 {
+  if (fullCycle) {
+    secondHalf = !secondHalf;
+    if (secondHalf) return; // keep the output for the second half
+  }
   if (++crossCounter >= period) {
     crossCounter = 0;
     ditherCounter=reverse(reverse(ditherCounter)+1);
