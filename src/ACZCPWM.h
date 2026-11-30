@@ -12,6 +12,7 @@ class ACZCPWM
                     uint16_t _period=60,
                     uint8_t _dither=0,
                     bool _fullCycle=true);
+ public: void setSigmaDelta(bool enable=true);
  public: void setDutyFixed16_16(uint32_t value);
  public: void setDuty(double value);
  public: double getDuty() const;
@@ -30,6 +31,9 @@ class ACZCPWM
  private: static ACZCPWM *head;
  private: ACZCPWM *chain;
  private: void pulse();
+ private: uint32_t level;   // requested duty, 16.16, 0..0x10000
+ private: bool sigmaDelta;  // first-order sigma-delta instead of dithered PWM
+ private: uint32_t sigma;   // sigma-delta accumulator, 16.16, below 0x10000
  private: bool fullCycle;   // switch whole AC cycles (no DC component)
  private: bool secondHalf;  // full-cycle mode: hold the output this crossing
  private: volatile bool active;

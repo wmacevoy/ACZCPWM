@@ -17,6 +17,12 @@ volatile uint32_t ACZCPWM::lastCrossMicros = 0;
 
 ACZCPWM::ACZCPWM() {
   active = false;
+  period = 1;
+  dither = 0;
+  duty = 0;
+  level = 0;
+  sigmaDelta = false;
+  sigma = 0x8000;
   chain = head;
   head = this;
 }
@@ -123,6 +129,8 @@ void ACZCPWM::setup(uint8_t _zeroCrossDetectPin, uint8_t _ssrControlPin, uint16_
   crossCounter = 0;
   ditherCounter = 0;
   duty=0;
+  level=0;
+  sigma=0x8000;
   pinMode(ssrControlPin,OUTPUT);
   pinMode(zeroCrossDetectPin,INPUT);
   attachInterrupt(digitalPinToInterrupt(zeroCrossDetectPin), cross, CHANGE);
@@ -131,17 +139,46 @@ void ACZCPWM::setup(uint8_t _zeroCrossDetectPin, uint8_t _ssrControlPin, uint16_
   interrupts();
 }
 
+//
+// Sigma-delta mode: an alternative to dithered PWM, better suited to a duty
+// that changes often (e.g. set by a PID loop).  Each unit adds the duty to
+// an accumulator; when it reaches one whole unit the output is on for that
+// unit and one unit is subtracted.  period and dither are ignored.  While
+// the duty is constant every window of W units, wherever it starts, is
+// within one unit of duty * W, and when the duty changes the remainder is
+// carried over, so the total energy delivered since setup() stays within
+// half a unit of the total requested.  See docs/dithering.md.
+//
+// Can be called before or after setup(); the current duty is kept.
+//
+void ACZCPWM::setSigmaDelta(bool enable) {
+  noInterrupts();
+  sigmaDelta = enable;
+  sigma = 0x8000; // start half full: the first units round to nearest
+  interrupts();
+  setDutyFixed16_16(level);
+}
+
 double ACZCPWM::getDuty() const {
+  if (sigmaDelta) return duty / 65536.0;
   return duty / (65536.0 * period); // duty holds period * value in 16.16
 }
 
 double ACZCPWM::getResolution() const {
+  if (sigmaDelta) return 1.0/131072.0; // half of the 16-bit duty step
   return 1.0/(period*pow(2,dither+1));
 }
 
 void ACZCPWM::setDutyFixed16_16(uint32_t value) {
   if (value > 0x10000) {
     value = 0x10000;
+  }
+  level = value;
+  if (sigmaDelta) {
+    noInterrupts();
+    duty=value;
+    interrupts();
+    return;
   }
   value = period*value;
   if (dither < 16) {
@@ -167,6 +204,7 @@ void ACZCPWM::setDuty(double value) {
 // made on every second crossing and held for both halves, so every on-run
 // has as many positive as negative half-cycles and the load sees no DC.
 // period counts units, and the dither cycle is period * 2^dither units.
+// In sigma-delta mode period and dither are not used.
 //
 void ACZCPWM::pulse()
 {
@@ -174,12 +212,19 @@ void ACZCPWM::pulse()
     secondHalf = !secondHalf;
     if (secondHalf) return; // keep the output for the second half
   }
-  if (++crossCounter >= period) {
-    crossCounter = 0;
-    ditherCounter=reverse(reverse(ditherCounter)+1);
-  }
   uint32_t _duty=duty;
-  bool on = crossCounter < (_duty>>16)+((_duty&0xFFFF)>ditherCounter);
+  bool on;
+  if (sigmaDelta) {
+    sigma += _duty;           // _duty <= 0x10000, so sigma < 0x20000
+    on = sigma >= 0x10000;
+    if (on) sigma -= 0x10000;
+  } else {
+    if (++crossCounter >= period) {
+      crossCounter = 0;
+      ditherCounter=reverse(reverse(ditherCounter)+1);
+    }
+    on = crossCounter < (_duty>>16)+((_duty&0xFFFF)>ditherCounter);
+  }
   digitalWrite(ssrControlPin,on);
 }
 

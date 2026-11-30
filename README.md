@@ -64,6 +64,25 @@ In full-cycle mode, the default, the library decides once per AC cycle and holds
 
 The cost is resolution.  Each unit is twice as long, so for the same window `getResolution()` is half as fine (or, for the same resolution, the window is twice as long).  For a purely resistive load such as a heater, where you want the finest resolution and DC is not a concern for the load itself, pass `false` as the last argument to `setup()`.
 
+### Sigma-delta mode (`setSigmaDelta()`)
+
+Dithered PWM is exact over a window you choose, as long as the duty is held for that window.  When something else changes the duty often, such as a PID loop updating every second, the rounding error of each setting is simply lost, and the lost errors add up.  For that case call
+
+```c++
+heater.setSigmaDelta();   // after or before setup(); setSigmaDelta(false) switches back
+```
+
+In sigma-delta mode each unit adds the duty to an accumulator.  When the accumulator reaches one whole unit, the SSR is on for that unit and one unit is subtracted.  `period` and `dither` are not used, and the duty has the full 16-bit resolution (`getResolution()` = 1/131072).  This is first-order sigma-delta modulation, the same idea as Bresenham's line algorithm.  It guarantees:
+
+* **Total energy:** at every unit boundary, the energy delivered since `setup()` is within ½ unit of the total requested, even as the duty changes.  The remainder is carried forward, never lost.  (In full-cycle mode a unit is a whole cycle; counted half-cycle by half-cycle the error stays under one cycle.)
+* **Any window:** every window of W units, wherever it starts, is within one unit of the requested energy (while the duty is constant, within one unit of duty × W).
+
+Full-cycle switching applies as before.  In a simulation of a PID-like duty that changed every second for 100 s (60 Hz, full cycles), sigma-delta stayed within 0.5 cycle of the requested total energy throughout.  Dithered PWM with `period = 60` drifted by up to 19 cycles, because each second's ±½-cycle rounding error was dropped.  A PID's integral term corrects that drift eventually; sigma-delta avoids it.
+
+Choose dithered PWM when the duty is held over a window you can name: it is optimal over that window (½ unit) and switches the SSR less often.  Choose sigma-delta when the duty changes often or every window matters.  The [Oven example](examples/ACZCPWM_Oven/ACZCPWM_Oven.ino) uses sigma-delta.
+
+Other implementations of the same idea: [GyverDimmer](https://github.com/GyverLibs/GyverDimmer)'s `DimmerBres` (Arduino, Bresenham steps from your zero-cross interrupt, 8-bit, half-cycles) and ESPHome's [sigma_delta_output](https://esphome.io/components/output/sigma_delta_output.html) (clocked by a timer rather than by zero crossings).  ACZCPWM's version adds full-cycle switching, 16-bit duty, the zero-cross timing and the detector fail-safe.  The proof is in [docs/dithering.md](docs/dithering.md#sigma-delta-mode).
+
 ## Supported boards
 
 AVR boards with an ATmega Timer0: Uno, Nano, Pro Mini, Mega, Leonardo, Micro and similar.  The library has no other dependencies.
@@ -198,7 +217,7 @@ void setup() {
 }
 
 ```
-An optional fifth argument to `setup()` selects full-cycle switching (`true`, the default) or half-cycle switching (`false`); see [Dithering](#dithering-choosing-period-and-dither).
+An optional fifth argument to `setup()` selects full-cycle switching (`true`, the default) or half-cycle switching (`false`); see [Dithering](#dithering-choosing-period-and-dither).  For a duty that changes often (for example from a PID loop), call `setSigmaDelta()` after `setup()`; see [Sigma-delta mode](#sigma-delta-mode-setsigmadelta).
 
 They are initially off.  In your `loop()` you can then adjust the duty as needed:
 ```c++

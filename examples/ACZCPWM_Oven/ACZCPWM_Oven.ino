@@ -62,6 +62,12 @@ bool tuning = false;
 
 const uint8_t heaterRelayPin = 13;
 const uint8_t heaterGroundPin = 12;
+
+// The PID changes the duty every second, so the heater uses sigma-delta
+// mode: rounding error is carried from one setting to the next instead of
+// being lost, and the total energy delivered stays within half a cycle of
+// the total requested.  period and dither are then unused.  Remove the
+// setSigmaDelta() call for dithered PWM with a 4 * 2^5 = 128 cycle window.
 const uint8_t heaterPeriod = 4;
 const uint8_t heaterDither = 5;
 
@@ -71,6 +77,7 @@ void heaterSetup() {
   digitalWrite(heaterGroundPin,LOW);
   pinMode(heaterGroundPin,OUTPUT);
   heater.setup(zeroCrossDetectPin, heaterRelayPin, heaterPeriod, heaterDither);
+  heater.setSigmaDelta();
   heater.setDuty(0);
 }
 

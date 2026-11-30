@@ -147,7 +147,7 @@ x-connector { color: #8C857C; border-width: 4px; width: 92px; }
 <p class="foot">github.com/wmacevoy/ACZCPWM · MIT license · Arduino Library Manager: ACZCPWM</p>
 
 </section></div></div>
-<p class="notes"><span class="n">1 / 13</span> ACZCPWM stands for AC zero-cross PWM. It was designed around a glass kiln: the kiln has to follow a firing and annealing schedule, and the goal was to get smooth, accurate control from a hobby microcontroller and a plain zero-cross solid state relay instead of an expensive dedicated kiln controller.</p>
+<p class="notes"><span class="n">1 / 14</span> ACZCPWM stands for AC zero-cross PWM. It was designed around a glass kiln: the kiln has to follow a firing and annealing schedule, and the goal was to get smooth, accurate control from a hobby microcontroller and a plain zero-cross solid state relay instead of an expensive dedicated kiln controller.</p>
 <div class="frame" id="slide-2"><div class="scaler"><section id="anneal">
 <div class="head">
 <p class="eyebrow">Why a kiln needs precise heat</p>
@@ -170,7 +170,7 @@ x-connector { color: #8C857C; border-width: 4px; width: 92px; }
 <p class="lead">The controller has to follow a curve for hours, holding each step without overshoot or droop.</p>
 
 </section></div></div>
-<p class="notes"><span class="n">2 / 13</span> Glass work is unforgiving about the anneal. The kiln must follow a time and temperature profile, not just reach a target. Steady holds and smooth ramps matter more than raw power.</p>
+<p class="notes"><span class="n">2 / 14</span> Glass work is unforgiving about the anneal. The kiln must follow a time and temperature profile, not just reach a target. Steady holds and smooth ramps matter more than raw power.</p>
 <div class="frame" id="slide-3"><div class="scaler"><section id="profile" class="alt">
 <div class="head">
 <p class="eyebrow">The firing profile in the Oven example</p>
@@ -199,7 +199,7 @@ x-connector { color: #8C857C; border-width: 4px; width: 92px; }
 </div>
 
 </section></div></div>
-<p class="notes"><span class="n">3 / 13</span> This is the time and temperature table from examples/ACZCPWM_Oven. The sketch interpolates between the points, a PID loop compares the thermocouple reading with the target once a second, and ACZCPWM turns the PID output into relay timing. Editing the table changes the schedule; no controller programming panel needed.</p>
+<p class="notes"><span class="n">3 / 14</span> This is the time and temperature table from examples/ACZCPWM_Oven. The sketch interpolates between the points, a PID loop compares the thermocouple reading with the target once a second, and ACZCPWM turns the PID output into relay timing. Editing the table changes the schedule; no controller programming panel needed.</p>
 <div class="frame" id="slide-4"><div class="scaler"><section id="problem" class="dark">
 <div class="head">
 <p class="eyebrow">The catch</p>
@@ -218,7 +218,7 @@ x-connector { color: #8C857C; border-width: 4px; width: 92px; }
 </div>
 
 </section></div></div>
-<p class="notes"><span class="n">4 / 13</span> A zero-cross solid state relay waits for the next zero crossing before it turns on or off. That is exactly what you want for a heater, but it means any PWM period that is not lined up with the mains cycles aliases. You either accept large errors or very long, lumpy windows.</p>
+<p class="notes"><span class="n">4 / 14</span> A zero-cross solid state relay waits for the next zero crossing before it turns on or off. That is exactly what you want for a heater, but it means any PWM period that is not lined up with the mains cycles aliases. You either accept large errors or very long, lumpy windows.</p>
 <div class="frame" id="slide-5"><div class="scaler"><section id="idea">
 <div class="head">
 <p class="eyebrow">The idea</p>
@@ -234,14 +234,14 @@ x-connector { color: #8C857C; border-width: 4px; width: 92px; }
 <p>period = 4, dither = 2, duty 60 %: <b>10 of 16 cycles</b> on. That is 9.6 rounded to the nearest whole cycle, the closest any relay can get.</p>
 
 </section></div></div>
-<p class="notes"><span class="n">5 / 13</span> Filled squares are AC cycles where the relay is on, outlined squares are off. Within a block the relay is on at the start. The extra cycle alternates between blocks because the counter steps through binary fractions in bit-reversed order: one half, then the quarters, then the eighths, and so on.</p>
+<p class="notes"><span class="n">5 / 14</span> Filled squares are AC cycles where the relay is on, outlined squares are off. Within a block the relay is on at the start. The extra cycle alternates between blocks because the counter steps through binary fractions in bit-reversed order: one half, then the quarters, then the eighths, and so on.</p>
 <div class="frame" id="slide-6"><div class="scaler"><section id="rule" class="ember">
 <p class="eyebrow">The one rule</p>
 <p class="formula">dither cycle = period × 2^dither</p>
 <p class="lead">Make the dither cycle a factor of the window your process averages over. Every window of one dither cycle then gets the requested energy rounded to the nearest whole cycle: the best whole cycles allow.</p>
 
 </section></div></div>
-<p class="notes"><span class="n">6 / 13</span> This is the design intent of the library. Pick the window you care about, for a kiln something comparable to how fast it responds, and choose period and dither so that period times two to the dither divides it evenly. Over each such window the error is at most getResolution(), which is one over period times two to the dither plus one. Windows that are not whole dither cycles carry no such guarantee.</p>
+<p class="notes"><span class="n">6 / 14</span> This is the design intent of the library. Pick the window you care about, for a kiln something comparable to how fast it responds, and choose period and dither so that period times two to the dither divides it evenly. Over each such window the error is at most getResolution(), which is one over period times two to the dither plus one. Windows that are not whole dither cycles carry no such guarantee.</p>
 <div class="frame" id="slide-7"><div class="scaler"><section id="numbers" class="alt">
 <div class="head">
 <p class="eyebrow">Settings on 60 Hz mains</p>
@@ -258,7 +258,7 @@ x-connector { color: #8C857C; border-width: 4px; width: 92px; }
 <p class="muted">A kiln responds over minutes, so a long window costs nothing and buys precision. Resolution is getResolution() = 1 / (period × 2^(dither+1)) of full power, checked by simulating the library’s exact algorithm.</p>
 
 </section></div></div>
-<p class="notes"><span class="n">7 / 13</span> All rows use the default full-cycle switching. On 50 Hz mains the same settings make windows 20 percent longer. The Oven example row is what examples/ACZCPWM_Oven ships with.</p>
+<p class="notes"><span class="n">7 / 14</span> All rows use the default full-cycle switching. On 50 Hz mains the same settings make windows 20 percent longer. The Oven example row is what examples/ACZCPWM_Oven ships with.</p>
 <div class="frame" id="slide-8"><div class="scaler"><section id="fullcycle" class="dark">
 <div class="head">
 <p class="eyebrow">Default: full-cycle switching</p>
@@ -279,8 +279,29 @@ x-connector { color: #8C857C; border-width: 4px; width: 92px; }
 <p class="muted">The library decides once per cycle and holds it for both halves. DC is harmless to kiln elements but saturates transformers and motors and loads the supply. Resistive-only builds can pass fullCycle = false for twice the resolution.</p>
 
 </section></div></div>
-<p class="notes"><span class="n">8 / 13</span> Numbers are from simulating the library with period 1 at 50 percent duty. With half-cycle switching the relay turns on every second half-cycle, which is always the same polarity. Full-cycle mode makes every on period a whole number of complete cycles.</p>
-<div class="frame" id="slide-9"><div class="scaler"><section id="hardware" class="dark">
+<p class="notes"><span class="n">8 / 14</span> Numbers are from simulating the library with period 1 at 50 percent duty. With half-cycle switching the relay turns on every second half-cycle, which is always the same polarity. Full-cycle mode makes every on period a whole number of complete cycles.</p>
+<div class="frame" id="slide-9"><div class="scaler"><section id="sigmadelta">
+<div class="head">
+<p class="eyebrow">Option: sigma-delta</p>
+<h2>When the PID keeps changing the duty</h2>
+</div>
+<div class="compare">
+<div class="card">
+<h3>Dithered PWM (default)</h3>
+<p class="num">19 cycles</p>
+<p class="label">drift in total energy over 100 s of once-a-second PID changes: each setting’s rounding is lost</p>
+</div>
+<div class="card">
+<h3>heater.setSigmaDelta()</h3>
+<p class="num">½ cycle</p>
+<p class="label">at most, always: an accumulator carries the remainder from one setting to the next</p>
+</div>
+</div>
+<p class="muted">Same zero-cross timing, full cycles and fail-safe, with a 16-bit duty. The same idea as GyverDimmer’s DimmerBres (8-bit, half-cycles) and ESPHome’s sigma_delta_output (timer-clocked).</p>
+
+</section></div></div>
+<p class="notes"><span class="n">9 / 14</span> Sigma-delta adds the duty to an accumulator every cycle and switches on whenever it reaches one whole cycle, like Bresenham’s line algorithm. The energy delivered since start is always within half a cycle of what was asked for, however often the duty changes. Dithered PWM stays the default because it is optimal over a window you choose and switches less often. The 19-cycle figure is a simulation of period 60 with a PID-like duty; the integral term would correct it eventually, sigma-delta just never lets it build up.</p>
+<div class="frame" id="slide-10"><div class="scaler"><section id="hardware" class="dark">
 <div class="head">
 <p class="eyebrow">The build</p>
 <h2>Four parts from thermocouple to heat</h2>
@@ -301,8 +322,8 @@ x-connector { color: #8C857C; border-width: 4px; width: 92px; }
 </div>
 
 </section></div></div>
-<p class="notes"><span class="n">9 / 13</span> The thermocouple and MAX31855 give a digital temperature. The Arduino runs the firing table and a PID loop, and ACZCPWM turns the PID output into relay timing locked to the mains cycles reported by the H11AA1. The SSR does the switching. There is no dedicated kiln controller in the chain.</p>
-<div class="frame" id="slide-10"><div class="scaler"><section id="parts">
+<p class="notes"><span class="n">10 / 14</span> The thermocouple and MAX31855 give a digital temperature. The Arduino runs the firing table and a PID loop, and ACZCPWM turns the PID output into relay timing locked to the mains cycles reported by the H11AA1. The SSR does the switching. There is no dedicated kiln controller in the chain.</p>
+<div class="frame" id="slide-11"><div class="scaler"><section id="parts">
 <div class="head">
 <p class="eyebrow">Inexpensive parts</p>
 <h2>Common parts, precision in software</h2>
@@ -317,8 +338,8 @@ x-connector { color: #8C857C; border-width: 4px; width: 92px; }
 <p><b>The expensive part of a kiln controller is the control. Here that is a library.</b></p>
 
 </section></div></div>
-<p class="notes"><span class="n">10 / 13</span> A dedicated ramp and soak kiln controller bundles temperature measurement, scheduling and power control. This build gets the same functions from parts that are common in hobby electronics: the Arduino does the scheduling and control, the MAX31855 does the measurement, and ACZCPWM gets precise power out of an ordinary zero-cross relay. Size the SSR and heat sink for the kiln's current.</p>
-<div class="frame" id="slide-11"><div class="scaler"><section id="safety" class="alt">
+<p class="notes"><span class="n">11 / 14</span> A dedicated ramp and soak kiln controller bundles temperature measurement, scheduling and power control. This build gets the same functions from parts that are common in hobby electronics: the Arduino does the scheduling and control, the MAX31855 does the measurement, and ACZCPWM gets precise power out of an ordinary zero-cross relay. Size the SSR and heat sink for the kiln's current.</p>
+<div class="frame" id="slide-12"><div class="scaler"><section id="safety" class="alt">
 <div class="head">
 <p class="eyebrow">Safety is built in</p>
 <h2>A kiln left alone must fail off</h2>
@@ -332,8 +353,8 @@ x-connector { color: #8C857C; border-width: 4px; width: 92px; }
 <p><b>Mains wiring can kill.</b> Build in a proper enclosure and get qualified help.</p>
 
 </section></div></div>
-<p class="notes"><span class="n">11 / 13</span> The first three come from the library and the Oven example. A failed or unplugged zero-cross detector can no longer leave the elements stuck on, a broken thermocouple cannot make the PID heat blind, and a single stray edge at power-up cannot switch the load on.</p>
-<div class="frame" id="slide-12"><div class="scaler"><section id="code">
+<p class="notes"><span class="n">12 / 14</span> The first three come from the library and the Oven example. A failed or unplugged zero-cross detector can no longer leave the elements stuck on, a broken thermocouple cannot make the PID heat blind, and a single stray edge at power-up cannot switch the load on.</p>
+<div class="frame" id="slide-13"><div class="scaler"><section id="code">
 <div class="head">
 <p class="eyebrow">The code</p>
 <h2>The kiln’s side of the sketch</h2>
@@ -344,6 +365,7 @@ x-connector { color: #8C857C; border-width: 4px; width: 92px; }
 <p>&#160;&#160;<span class="c">// zero cross on pin 2, SSR on pin 13</span></p>
 <p>&#160;&#160;<span class="c">// period 4, dither 5: 128 cycles, about 2.1 s at 60 Hz</span></p>
 <p>&#160;&#160;heater.setup(2, 13, 4, 5);</p>
+<p>&#160;&#160;heater.setSigmaDelta(); <span class="c">// optional, for a PID-driven duty</span></p>
 <p>}</p>
 <p><span class="k">void</span> loop() {</p>
 <p>&#160;&#160;<span class="c">// once a second: goal = profile(t); pid.Compute();</span></p>
@@ -352,8 +374,8 @@ x-connector { color: #8C857C; border-width: 4px; width: 92px; }
 </div>
 
 </section></div></div>
-<p class="notes"><span class="n">12 / 13</span> That is all the library asks of the sketch: one setup call with the zero-cross pin, the relay pin, period and dither, and a duty between zero and one whenever the PID updates. The full kiln version, with the firing table, thermocouple and auto-tune, is examples/ACZCPWM_Oven.</p>
-<div class="frame" id="slide-13"><div class="scaler"><section id="getit" class="dark">
+<p class="notes"><span class="n">13 / 14</span> That is all the library asks of the sketch: one setup call with the zero-cross pin, the relay pin, period and dither, an optional switch to sigma-delta, and a duty between zero and one whenever the PID updates. The full kiln version, with the firing table, thermocouple and auto-tune, is examples/ACZCPWM_Oven.</p>
+<div class="frame" id="slide-14"><div class="scaler"><section id="getit" class="dark">
 <div class="head">
 <p class="eyebrow">Get it</p>
 <h2>ACZCPWM</h2>
@@ -367,7 +389,7 @@ x-connector { color: #8C857C; border-width: 4px; width: 92px; }
 <p class="muted">Read the README’s wiring section before connecting anything to mains.</p>
 
 </section></div></div>
-<p class="notes"><span class="n">13 / 13</span> The README covers the isolated H11AA1 wiring with part values for 120 and 230 volts, choosing period and dither for your window, and the full-cycle default.</p>
+<p class="notes"><span class="n">14 / 14</span> The README covers the isolated H11AA1 wiring with part values for 120 and 230 volts, choosing period and dither for your window, and the full-cycle default.</p>
 </main>
 <script>
 function fit() {
