@@ -52,7 +52,7 @@ Examples with the default full-cycle switching:
 
 A larger dither cycle gives finer resolution but only over a longer window.  Pick the window your process actually averages over: for example, the thermal time constant of a heater.  With `fullCycle = false` the same settings count half-cycles, so each window is half as long at the same `getResolution()`.
 
-These figures were checked by simulating the library's exact algorithm over random duty values.
+These figures were checked by simulating the library's exact algorithm over random duty values.  The proofs, and pointers to the established engineering work this builds on (burst firing, binary rate multipliers, van der Corput sequences, ordered dithering), are in [docs/dithering.md](docs/dithering.md).
 
 ### Full-cycle switching (default)
 
