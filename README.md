@@ -1,4 +1,7 @@
 # ACZCPWM
+
+**Slides:** [ACZCPWM: precise kiln control with inexpensive parts](https://wmacevoy.github.io/ACZCPWM/), an overview built around a glass kiln's annealing profile.
+
 This library allows accurate control of one or more zero-cross solid state relays tied to the same phase AC power (50 or 60 Hz).  It relies on detecting the zero-cross and will <i>work poorly</i> with non zero-cross relays.
 
 ## Background

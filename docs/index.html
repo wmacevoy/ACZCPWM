@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACZCPWM: Precise kiln control with inexpensive parts</title>
+<meta name="description" content="ACZCPWM: an Arduino library for precise, dithered control of zero-cross solid state relays, designed around a glass kiln's annealing profile.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&amp;family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+* { margin: 0 }
+html { background: #121116; }
+body { font: 32px/1.2 sans-serif; }
+main { max-width: 1280px; margin: 0 auto; padding: 32px 16px 64px; display: flex; flex-direction: column; gap: 12px; }
+.frame { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; position: relative; box-shadow: 0 4px 24px #0006; }
+.scaler { width: 1920px; height: 1080px; transform-origin: 0 0; position: absolute; left: 0; top: 0; }
+.scaler > section { width: 1920px; height: 1080px; overflow: hidden; position: relative; }
+h1 { font-size: 96px; font-weight: 600 } h2 { font-size: 64px; font-weight: 600 } h3 { font-size: 44px; font-weight: 600 }
+table { width: 100%; border-collapse: separate; border-spacing: 0; border-top: 2px solid #0002; }
+th, td { padding: .35em .6em; text-align: left; border-bottom: 2px solid #0002; }
+th { font-weight: 600; }
+x-connector { display: block; height: 4px; background: #8C857C; position: relative; flex: none; }
+x-connector::after { content: ""; position: absolute; right: -4px; top: -10px; border-left: 20px solid #8C857C; border-top: 12px solid transparent; border-bottom: 12px solid transparent; }
+.notes { font: 16px/1.5 Inter, Arial, sans-serif; color: #B8B1A6; margin: 0 4px 36px; }
+.notes .n { color: #E07A3F; font-weight: 600; margin-right: 8px; }
+header.site { font: 16px/1.5 Inter, Arial, sans-serif; color: #B8B1A6; display: flex; justify-content: space-between; margin-bottom: 12px; }
+header.site a { color: #F2B36B; }
+
+:root {
+  --dark: #1B1A1F;
+  --dark2: #2A2830;
+  --light: #F6F2EA;
+  --light2: #ECE4D6;
+  --ember: #E07A3F;
+  --ember-ink: #A84A18;
+  --teal: #3FA3A8;
+  --teal-ink: #1C6E74;
+  --body-l: #4A4540;
+  --body-d: #CFC8BE;
+}
+
+body { font-family: 'Inter', Arial, sans-serif; }
+
+section {
+  padding: 128px;
+  box-sizing: border-box;
+  background: var(--light);
+  color: var(--body-l);
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+section.alt { background: var(--light2); }
+section.dark { background: var(--dark); color: var(--body-d); }
+section.ember { background: var(--ember); color: var(--dark); }
+
+h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; color: var(--dark); }
+h1 { font-size: 120px; font-weight: 700; line-height: 1.0; }
+h2 { font-size: 72px; font-weight: 600; line-height: 1.05; }
+h3 { font-size: 44px; font-weight: 600; line-height: 1.1; }
+section.dark h1, section.dark h2, section.dark h3 { color: var(--light); }
+
+p { font-size: 32px; line-height: 1.4; }
+.eyebrow { font-size: 32px; font-weight: 600; color: var(--ember-ink); letter-spacing: 1px; }
+section.dark .eyebrow { color: var(--ember); }
+section.ember .eyebrow { color: var(--dark); }
+.lead { font-size: 44px; line-height: 1.3; }
+.small { font-size: 24px; line-height: 1.4; }
+.muted { color: var(--body-l); }
+section.dark .muted { color: var(--body-d); }
+
+.head { display: flex; flex-direction: column; gap: 16px; }
+
+/* card rows */
+.row { display: flex; gap: 32px; }
+.card { flex: 1; background: var(--light2); border-radius: 16px; padding: 40px; display: flex; flex-direction: column; gap: 16px; }
+section.alt .card { background: var(--light); }
+section.dark .card { background: var(--dark2); }
+.card .num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 120px; font-weight: 700; line-height: 1.0; color: var(--ember-ink); }
+section.dark .card .num { color: var(--ember); }
+.card .label { font-size: 32px; line-height: 1.35; }
+
+/* cover */
+section.cover { justify-content: space-between; }
+.cover .title { display: flex; flex-direction: column; gap: 32px; }
+.cover .tag { font-size: 44px; line-height: 1.3; color: var(--body-d); width: 1300px; }
+.cover .foot { font-size: 24px; color: var(--body-d); }
+.glow { height: 16px; border-radius: 8px; background: linear-gradient(90deg, #E07A3F, #F2B36B, #3FA3A8); width: 640px; }
+
+/* statement slide */
+section.ember { justify-content: center; gap: 56px; }
+.formula { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 120px; font-weight: 700; line-height: 1.05; color: var(--dark); }
+.formula .sup { color: var(--dark); }
+section.ember .lead { color: var(--dark); width: 1500px; }
+
+/* tables */
+table { font-size: 32px; color: var(--body-l); }
+section.dark table { color: var(--body-d); }
+.hl { background: var(--light2); }
+
+/* code */
+.code { background: var(--dark); border-radius: 16px; padding: 48px 56px; }
+.code p { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 32px; line-height: 1.45; color: #E9E3D8; }
+.code .c { color: #9FC9CC; }
+.code .k { color: #F2A36B; }
+
+/* diagram */
+.diagram { position: relative; width: 1664px; height: 560px; }
+.dlabel { position: absolute; font-size: 28px; line-height: 1.25; }
+.dlabel b { color: var(--dark); }
+
+.flow { display: flex; align-items: center; gap: 0; }
+.box { background: var(--dark2); border-radius: 16px; padding: 28px 24px; width: 320px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
+.box h3 { font-size: 32px; color: var(--light); }
+.box p { font-size: 24px; line-height: 1.35; color: var(--body-d); }
+.box.hot { background: var(--ember); }
+.box.hot h3 { color: var(--dark); }
+.box.hot p { color: var(--dark); }
+.box.cool { background: var(--teal-ink); }
+.box.cool p { color: #E3F1F1; }
+x-connector { color: #8C857C; border-width: 4px; width: 92px; }
+
+/* cycles diagram */
+.cycles { display: flex; gap: 48px; }
+.block { display: flex; flex-direction: column; gap: 16px; align-items: center; }
+.cells { display: flex; gap: 12px; }
+.on { width: 72px; height: 72px; border-radius: 12px; background: var(--ember); }
+.off { width: 72px; height: 72px; border-radius: 12px; background: var(--light); border: 4px solid #B9B0A3; box-sizing: border-box; }
+.block p { font-size: 32px; font-weight: 600; color: var(--dark); }
+
+/* split compare */
+.compare { display: flex; gap: 32px; }
+.compare .card { gap: 24px; }
+.compare .card h3 { font-size: 44px; }
+</style>
+</head>
+<body>
+<main>
+<header class="site"><span>ACZCPWM: Precise kiln control with inexpensive parts</span><span><a href="https://github.com/wmacevoy/ACZCPWM">GitHub</a> · arrow keys step through slides</span></header>
+<div class="frame" id="slide-1"><div class="scaler"><section id="cover" class="dark cover" data-transition="fade">
+<div class="title">
+<p class="eyebrow">An Arduino library for zero-cross solid state relays</p>
+<h1>ACZCPWM</h1>
+<div class="glow"></div>
+<p class="tag">Precise, scheduled heat for a glass kiln’s annealing profile, from inexpensive parts instead of a dedicated controller.</p>
+</div>
+<p class="foot">github.com/wmacevoy/ACZCPWM · MIT license · Arduino Library Manager: ACZCPWM</p>
+
+</section></div></div>
+<p class="notes"><span class="n">1 / 13</span> ACZCPWM stands for AC zero-cross PWM. It was designed around a glass kiln: the kiln has to follow a firing and annealing schedule, and the goal was to get smooth, accurate control from a hobby microcontroller and a plain zero-cross solid state relay instead of an expensive dedicated kiln controller.</p>
+<div class="frame" id="slide-2"><div class="scaler"><section id="anneal">
+<div class="head">
+<p class="eyebrow">Why a kiln needs precise heat</p>
+<h2>Annealing is a schedule, not a setpoint</h2>
+</div>
+<div class="row">
+<div class="card">
+<h3>Ramp</h3>
+<p class="label">Bring the glass up to its working temperature at a controlled rate, then hold while it fuses or slumps.</p>
+</div>
+<div class="card">
+<h3>Soak</h3>
+<p class="label">Drop to the anneal temperature and hold it steady, so stress inside the piece can relax evenly.</p>
+</div>
+<div class="card">
+<h3>Cool</h3>
+<p class="label">Come down slowly through the strain range. Rushing or wandering here leaves stress that can crack the piece later.</p>
+</div>
+</div>
+<p class="lead">The controller has to follow a curve for hours, holding each step without overshoot or droop.</p>
+
+</section></div></div>
+<p class="notes"><span class="n">2 / 13</span> Glass work is unforgiving about the anneal. The kiln must follow a time and temperature profile, not just reach a target. Steady holds and smooth ramps matter more than raw power.</p>
+<div class="frame" id="slide-3"><div class="scaler"><section id="profile" class="alt">
+<div class="head">
+<p class="eyebrow">The firing profile in the Oven example</p>
+<h2>One table in the sketch drives the whole firing</h2>
+</div>
+<div class="diagram">
+<svg aria-label="Firing profile: ramp from 100 to 1400 degrees F over 1.2 hours, hold at 1400 until 1.5 hours, drop to 920 by 2.1 hours, anneal soak at 920 until 3 hours, then cool" width="1664" height="560" viewBox="0 0 1664 560">
+<rect x="625" y="20" width="146" height="500" fill="#E07A3F" fill-opacity="0.16"/>
+<rect x="1064" y="20" width="439" height="500" fill="#3FA3A8" fill-opacity="0.18"/>
+<line x1="40" y1="520" x2="1624" y2="520" stroke="#8C857C" stroke-width="3"/>
+<line x1="40" y1="186.7" x2="1624" y2="186.7" stroke="#C9C0B2" stroke-width="2" stroke-dasharray="8 10"/>
+<line x1="40" y1="53.3" x2="1624" y2="53.3" stroke="#C9C0B2" stroke-width="2" stroke-dasharray="8 10"/>
+<polyline points="40,486.7 161.9,353.3 527.5,186.7 625,53.3 771.3,53.3 1063.8,213.3 1502.5,213.3 1600,486.7" fill="none" stroke="#A84A18" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="625" cy="53.3" r="10" fill="#A84A18"/>
+<circle cx="1063.8" cy="213.3" r="10" fill="#1C6E74"/>
+<circle cx="1502.5" cy="213.3" r="10" fill="#1C6E74"/>
+</svg>
+<p class="dlabel" style="left:660px; top:72px; width:360px;"><b>1400 °F</b> process hold</p>
+<p class="dlabel" style="left:1110px; top:236px; width:420px;"><b>920 °F</b> anneal soak, 0.9 h</p>
+<p class="dlabel" style="left:200px; top:400px; width:300px;"><b>Ramp</b> from 100 °F</p>
+<p class="dlabel" style="left:1530px; top:300px; width:120px;"><b>Cool</b></p>
+<p class="dlabel" style="left:24px; top:528px; width:120px;">0 h</p>
+<p class="dlabel" style="left:510px; top:528px; width:120px;">1 h</p>
+<p class="dlabel" style="left:998px; top:528px; width:120px;">2 h</p>
+<p class="dlabel" style="left:1486px; top:528px; width:120px;">3 h</p>
+</div>
+
+</section></div></div>
+<p class="notes"><span class="n">3 / 13</span> This is the time and temperature table from examples/ACZCPWM_Oven. The sketch interpolates between the points, a PID loop compares the thermocouple reading with the target once a second, and ACZCPWM turns the PID output into relay timing. Editing the table changes the schedule; no controller programming panel needed.</p>
+<div class="frame" id="slide-4"><div class="scaler"><section id="problem" class="dark">
+<div class="head">
+<p class="eyebrow">The catch</p>
+<h2>A zero-cross relay only switches when the AC voltage crosses zero</h2>
+</div>
+<p class="lead muted">That makes it clean and cheap: no inrush, no electrical noise. But power now comes in whole cycles, and ordinary PWM timing fights that.</p>
+<div class="row">
+<div class="card">
+<p class="num">8 %</p>
+<p class="label">power error from cycling 10 times a second on 60 Hz mains, depending on where the zero crossings fall</p>
+</div>
+<div class="card">
+<p class="num">8.3 s</p>
+<p class="label">PWM window plain timing would need to reach 0.1 % accuracy</p>
+</div>
+</div>
+
+</section></div></div>
+<p class="notes"><span class="n">4 / 13</span> A zero-cross solid state relay waits for the next zero crossing before it turns on or off. That is exactly what you want for a heater, but it means any PWM period that is not lined up with the mains cycles aliases. You either accept large errors or very long, lumpy windows.</p>
+<div class="frame" id="slide-5"><div class="scaler"><section id="idea">
+<div class="head">
+<p class="eyebrow">The idea</p>
+<h2>Dithered whole-cycle PWM</h2>
+</div>
+<p class="lead">Each block of <b>period</b> cycles is on for ⌊duty × period⌋ cycles, or one more. A bit-reversed counter decides which blocks get the extra cycle, spreading them as evenly as possible.</p>
+<div class="cycles">
+<div class="block"><div class="cells"><div class="on"></div><div class="on"></div><div class="on"></div><div class="off"></div></div><p>3 on</p></div>
+<div class="block"><div class="cells"><div class="on"></div><div class="on"></div><div class="off"></div><div class="off"></div></div><p>2 on</p></div>
+<div class="block"><div class="cells"><div class="on"></div><div class="on"></div><div class="on"></div><div class="off"></div></div><p>3 on</p></div>
+<div class="block"><div class="cells"><div class="on"></div><div class="on"></div><div class="off"></div><div class="off"></div></div><p>2 on</p></div>
+</div>
+<p>period = 4, dither = 2, duty 60 %: <b>10 of 16 cycles</b> on. That is 9.6 rounded to the nearest whole cycle, the closest any relay can get.</p>
+
+</section></div></div>
+<p class="notes"><span class="n">5 / 13</span> Filled squares are AC cycles where the relay is on, outlined squares are off. Within a block the relay is on at the start. The extra cycle alternates between blocks because the counter steps through binary fractions in bit-reversed order: one half, then the quarters, then the eighths, and so on.</p>
+<div class="frame" id="slide-6"><div class="scaler"><section id="rule" class="ember">
+<p class="eyebrow">The one rule</p>
+<p class="formula">dither cycle = period × 2^dither</p>
+<p class="lead">Make the dither cycle a factor of the window your process averages over. Every window of one dither cycle then gets the requested energy rounded to the nearest whole cycle: the best whole cycles allow.</p>
+
+</section></div></div>
+<p class="notes"><span class="n">6 / 13</span> This is the design intent of the library. Pick the window you care about, for a kiln something comparable to how fast it responds, and choose period and dither so that period times two to the dither divides it evenly. Over each such window the error is at most getResolution(), which is one over period times two to the dither plus one. Windows that are not whole dither cycles carry no such guarantee.</p>
+<div class="frame" id="slide-7"><div class="scaler"><section id="numbers" class="alt">
+<div class="head">
+<p class="eyebrow">Settings on 60 Hz mains</p>
+<h2>Slow kilns get fine resolution</h2>
+</div>
+<table>
+<tr><th style="width:30%">Use</th><th style="width:12%; text-align:right">period</th><th style="width:12%; text-align:right">dither</th><th style="width:26%; text-align:right">Dither cycle</th><th style="width:20%; text-align:right">Resolution</th></tr>
+<tr class="hl"><td>Oven example</td><td style="text-align:right">4</td><td style="text-align:right">5</td><td style="text-align:right">128 cycles ≈ 2.1 s</td><td style="text-align:right">±0.39 %</td></tr>
+<tr><td>1 s window</td><td style="text-align:right">60</td><td style="text-align:right">0</td><td style="text-align:right">60 cycles</td><td style="text-align:right">±0.83 %</td></tr>
+<tr><td>1 s, spread out</td><td style="text-align:right">15</td><td style="text-align:right">2</td><td style="text-align:right">60 cycles</td><td style="text-align:right">±0.83 %</td></tr>
+<tr><td>1 min window</td><td style="text-align:right">225</td><td style="text-align:right">4</td><td style="text-align:right">3600 cycles</td><td style="text-align:right">±0.014 %</td></tr>
+<tr><td>~18 min window</td><td style="text-align:right">1</td><td style="text-align:right">16</td><td style="text-align:right">65536 cycles</td><td style="text-align:right">±0.0008 %</td></tr>
+</table>
+<p class="muted">A kiln responds over minutes, so a long window costs nothing and buys precision. Resolution is getResolution() = 1 / (period × 2^(dither+1)) of full power, checked by simulating the library’s exact algorithm.</p>
+
+</section></div></div>
+<p class="notes"><span class="n">7 / 13</span> All rows use the default full-cycle switching. On 50 Hz mains the same settings make windows 20 percent longer. The Oven example row is what examples/ACZCPWM_Oven ships with.</p>
+<div class="frame" id="slide-8"><div class="scaler"><section id="fullcycle" class="dark">
+<div class="head">
+<p class="eyebrow">Default: full-cycle switching</p>
+<h2>Whole cycles: no DC in the load</h2>
+</div>
+<div class="compare">
+<div class="card">
+<h3>Half-cycle switching</h3>
+<p class="num">600 : 0</p>
+<p class="label">positive to negative half-cycles in 10 s at 50 % duty: half-wave rectified current</p>
+</div>
+<div class="card">
+<h3>Full-cycle switching</h3>
+<p class="num">300 : 299</p>
+<p class="label">the same 10 s: balanced, never more than one half-cycle apart</p>
+</div>
+</div>
+<p class="muted">The library decides once per cycle and holds it for both halves. DC is harmless to kiln elements but saturates transformers and motors and loads the supply. Resistive-only builds can pass fullCycle = false for twice the resolution.</p>
+
+</section></div></div>
+<p class="notes"><span class="n">8 / 13</span> Numbers are from simulating the library with period 1 at 50 percent duty. With half-cycle switching the relay turns on every second half-cycle, which is always the same polarity. Full-cycle mode makes every on period a whole number of complete cycles.</p>
+<div class="frame" id="slide-9"><div class="scaler"><section id="hardware" class="dark">
+<div class="head">
+<p class="eyebrow">The build</p>
+<h2>Four parts from thermocouple to heat</h2>
+</div>
+<div class="flow">
+<div class="box cool"><h3>Thermocouple</h3><p>K-type probe, read by a MAX31855 amplifier</p></div>
+<x-connector head="end"></x-connector>
+<div class="box hot"><h3>Arduino</h3><p>Firing table, PID loop and ACZCPWM</p></div>
+<x-connector head="end"></x-connector>
+<div class="box"><h3>Zero-cross SSR</h3><p>Switches only as the voltage crosses zero</p></div>
+<x-connector head="end"></x-connector>
+<div class="box"><h3>Kiln elements</h3><p>Resistive heat, in whole AC cycles</p></div>
+</div>
+<div class="flow">
+<div class="box cool"><h3>H11AA1</h3><p>Optocoupler zero-cross detector</p></div>
+<x-connector head="end"></x-connector>
+<p class="muted" style="width:1100px">Tells the Arduino (pin 2) when each cycle begins, with the mains side fully isolated from the low-voltage side.</p>
+</div>
+
+</section></div></div>
+<p class="notes"><span class="n">9 / 13</span> The thermocouple and MAX31855 give a digital temperature. The Arduino runs the firing table and a PID loop, and ACZCPWM turns the PID output into relay timing locked to the mains cycles reported by the H11AA1. The SSR does the switching. There is no dedicated kiln controller in the chain.</p>
+<div class="frame" id="slide-10"><div class="scaler"><section id="parts">
+<div class="head">
+<p class="eyebrow">Inexpensive parts</p>
+<h2>Common parts, precision in software</h2>
+</div>
+<table>
+<tr><th style="width:30%">Part</th><th style="width:32%">Job</th><th style="width:38%">Why it is enough</th></tr>
+<tr><td>Arduino Uno or Nano</td><td>Runs the profile, PID and ACZCPWM</td><td>Any AVR board with Timer0 works</td></tr>
+<tr><td>MAX31855 + K-type probe</td><td>Reads kiln temperature</td><td>Digital output, no analog design</td></tr>
+<tr><td>H11AA1 + 3 resistors</td><td>Isolated zero-cross signal</td><td>A handful of small parts</td></tr>
+<tr><td>Zero-cross SSR + heat sink</td><td>Switches the elements</td><td>No timing smarts needed in the relay</td></tr>
+</table>
+<p><b>The expensive part of a kiln controller is the control. Here that is a library.</b></p>
+
+</section></div></div>
+<p class="notes"><span class="n">10 / 13</span> A dedicated ramp and soak kiln controller bundles temperature measurement, scheduling and power control. This build gets the same functions from parts that are common in hobby electronics: the Arduino does the scheduling and control, the MAX31855 does the measurement, and ACZCPWM gets precise power out of an ordinary zero-cross relay. Size the SSR and heat sink for the kiln's current.</p>
+<div class="frame" id="slide-11"><div class="scaler"><section id="safety" class="alt">
+<div class="head">
+<p class="eyebrow">Safety is built in</p>
+<h2>A kiln left alone must fail off</h2>
+</div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:32px;">
+<div class="card"><h3>Isolated detector</h3><p class="label">Keeps mains off the Arduino, its USB cable and the computer.</p></div>
+<div class="card"><h3>Detector fail-safe</h3><p class="label">No zero cross for 30 ms and every SSR output turns off.</p></div>
+<div class="card"><h3>Sensor fault</h3><p class="label">Thermocouple fault: heater off; the PID restarts cleanly on recovery.</p></div>
+<div class="card"><h3>Safe power-up</h3><p class="label">Outputs stay off until two real zero crosses arrive.</p></div>
+</div>
+<p><b>Mains wiring can kill.</b> Build in a proper enclosure and get qualified help.</p>
+
+</section></div></div>
+<p class="notes"><span class="n">11 / 13</span> The first three come from the library and the Oven example. A failed or unplugged zero-cross detector can no longer leave the elements stuck on, a broken thermocouple cannot make the PID heat blind, and a single stray edge at power-up cannot switch the load on.</p>
+<div class="frame" id="slide-12"><div class="scaler"><section id="code">
+<div class="head">
+<p class="eyebrow">The code</p>
+<h2>The kiln’s side of the sketch</h2>
+</div>
+<div class="code">
+<p><span class="k">ACZCPWM</span> heater;</p>
+<p><span class="k">void</span> setup() {</p>
+<p>&#160;&#160;<span class="c">// zero cross on pin 2, SSR on pin 13</span></p>
+<p>&#160;&#160;<span class="c">// period 4, dither 5: 128 cycles, about 2.1 s at 60 Hz</span></p>
+<p>&#160;&#160;heater.setup(2, 13, 4, 5);</p>
+<p>}</p>
+<p><span class="k">void</span> loop() {</p>
+<p>&#160;&#160;<span class="c">// once a second: goal = profile(t); pid.Compute();</span></p>
+<p>&#160;&#160;heater.setDuty(powerOutput / 255.0);</p>
+<p>}</p>
+</div>
+
+</section></div></div>
+<p class="notes"><span class="n">12 / 13</span> That is all the library asks of the sketch: one setup call with the zero-cross pin, the relay pin, period and dither, and a duty between zero and one whenever the PID updates. The full kiln version, with the firing table, thermocouple and auto-tune, is examples/ACZCPWM_Oven.</p>
+<div class="frame" id="slide-13"><div class="scaler"><section id="getit" class="dark">
+<div class="head">
+<p class="eyebrow">Get it</p>
+<h2>ACZCPWM</h2>
+</div>
+<div class="row">
+<div class="card"><h3>Install</h3><p class="label">Arduino Library Manager: search for ACZCPWM.</p></div>
+<div class="card"><h3>Start with</h3><p class="label">ACZCPWM_Basic, then ACZCPWM_Oven for a full firing profile.</p></div>
+<div class="card"><h3>Source</h3><p class="label">github.com/wmacevoy/ACZCPWM, MIT license.</p></div>
+</div>
+<div class="glow"></div>
+<p class="muted">Read the README’s wiring section before connecting anything to mains.</p>
+
+</section></div></div>
+<p class="notes"><span class="n">13 / 13</span> The README covers the isolated H11AA1 wiring with part values for 120 and 230 volts, choosing period and dither for your window, and the full-cycle default.</p>
+</main>
+<script>
+function fit() {
+  document.querySelectorAll('.frame').forEach(f => {
+    f.firstElementChild.style.transform = 'scale(' + (f.clientWidth / 1920) + ')';
+  });
+}
+addEventListener('resize', fit); fit();
+addEventListener('keydown', e => {
+  const frames = [...document.querySelectorAll('.frame')];
+  const y = scrollY + 40;
+  let i = frames.findIndex(f => f.offsetTop + f.offsetHeight > y);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') i = Math.min(frames.length - 1, i + 1);
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'PageUp') i = Math.max(0, i - 1);
+  else return;
+  e.preventDefault();
+  frames[i].scrollIntoView({behavior: 'smooth', block: 'center'});
+});
+</script>
+</body>
+</html>
