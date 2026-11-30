@@ -11,9 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Arduino Lint
-        uses: arduino/arduino-lint@v1
+        uses: arduino/arduino-lint-action@v3
         with:
           compliance: strict
           library-manager: update
@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Compile sketches (UNO)
         uses: arduino/compile-sketches@v1
         with:
