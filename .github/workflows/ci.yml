@@ -39,4 +39,5 @@ jobs:
           sketch-paths: |
             - examples/ACZCPWM_Basic
             - examples/ACZCPWM_Oven
+            - examples/ACZCPWM_LiFePO4
 

@@ -106,6 +106,11 @@ void ACZCPWM::tick()
   }
 }
 
+bool ACZCPWM::acPresent()
+{
+  return !failsafe;
+}
+
 void ACZCPWM::cross()
 {
   uint32_t now = micros();

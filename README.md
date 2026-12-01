@@ -83,6 +83,12 @@ Choose dithered PWM when the duty is held over a window you can name: it is opti
 
 Other implementations of the same idea: [GyverDimmer](https://github.com/GyverLibs/GyverDimmer)'s `DimmerBres` (Arduino, Bresenham steps from your zero-cross interrupt, 8-bit, half-cycles) and ESPHome's [sigma_delta_output](https://esphome.io/components/output/sigma_delta_output.html) (clocked by a timer rather than by zero crossings).  ACZCPWM's version adds full-cycle switching, 16-bit duty, the zero-cross timing and the detector fail-safe.  The proof is in [docs/dithering.md](docs/dithering.md#sigma-delta-mode).
 
+## Examples
+
+* **ACZCPWM_Basic**: one SSR following a three-minute duty ramp.
+* **ACZCPWM_Oven**: a trimmed-down version of the [kiln](https://github.com/wmacevoy/kiln) controller: MAX31855 thermocouple, PID and a firing table.
+* **ACZCPWM_LiFePO4**: cold-weather charge control for a LiFePO4 pack on a 24 V AC (sprinkler) transformer.  Below 2 °C the charger is off and the whole source heats the pack; from 3.5 °C the charger runs and part of the source holds the pack at 4 °C.  It uses sigma-delta mode and `acPresent()` to know when the 24 V AC is there.  Full-cycle switching matters here: half-cycle switching would put DC through the shared transformer.
+
 ## Supported boards
 
 AVR boards with an ATmega Timer0: Uno, Nano, Pro Mini, Mega, Leonardo, Micro and similar.  The library has no other dependencies.
@@ -148,17 +154,17 @@ The H11AA1 is an optocoupler with two LEDs connected in reverse parallel, so it 
                                 ║           ║       +-------------- GND
 ```
 
-| Part | 120 V / 60 Hz | 230 V / 50 Hz |
-|------|---------------|---------------|
-| R1, R2 (in series) | 22 kΩ, ½ W each | 47 kΩ, 1 W each |
-| Pull-up (pin 5 to Vcc) | 47 kΩ | 47 kΩ |
-| Optocoupler | H11AA1 | H11AA1 |
+| Part | 120 V / 60 Hz | 230 V / 50 Hz | 24 V AC (sprinkler transformer) |
+|------|---------------|---------------|---------------|
+| R1, R2 (in series) | 22 kΩ, ½ W each | 47 kΩ, 1 W each | 2.2 kΩ, ¼ W each |
+| Pull-up (pin 5 to Vcc) | 47 kΩ | 47 kΩ | 47 kΩ |
+| Optocoupler | H11AA1 | H11AA1 | H11AA1 |
 
 Notes:
 
 * **Two series resistors** split the line voltage so that each one stays well within its voltage rating, and if one fails short the other still limits the current.  Use flameproof metal-film resistors with a voltage rating of at least 350 V.
 * **Keep the pulse under 4 ms.** The library accepts the first edge of each zero cross and ignores any others for the next 4 ms.  The HIGH pulse at each zero cross must be shorter than that, or its trailing edge will be counted as an extra crossing.  The values above give roughly 1.1 ms (120 V / 60 Hz) and 1.4 ms (230 V / 50 Hz) even with a worst-case optocoupler, so there is plenty of margin.  A square-wave detector (for example a low-voltage transformer into a divider) also works.
-* **Fail-safe.** If no zero cross is seen for about 30 ms (a failed or disconnected detector), the library turns every SSR output off.  Outputs also stay off at power-up until zero crosses are seen.  Control resumes automatically when crossings return.
+* **Fail-safe.** If no zero cross is seen for about 30 ms (a failed or disconnected detector), the library turns every SSR output off.  Outputs also stay off at power-up until zero crosses are seen.  Control resumes automatically when crossings return.  `ACZCPWM::acPresent()` reports the same state, so a sketch can tell whether the AC source is there.
 * The pull-up is required.  The library sets the pin to `INPUT`, not `INPUT_PULLUP`.  On a 3.3 V board, pull up to 3.3 V.
 * Use a pin that supports external interrupts (pin 2 or 3 on an Uno or Nano).
 * Keep mains wiring physically separated from the low-voltage side.  The H11AA1 carries the isolation, so don't bridge it with wires, ground connections or close traces.

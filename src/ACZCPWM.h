@@ -18,6 +18,10 @@ class ACZCPWM
  public: double getDuty() const;
  public: double getResolution() const;
 
+ // True while zero crosses are arriving (the AC source is present).  False
+ // at power-up and whenever the fail-safe has turned the outputs off.
+ public: static bool acPresent();
+
  // Internal: called from the Timer0 compare-B interrupt.  Do not call.
  public: static void tick();
 
