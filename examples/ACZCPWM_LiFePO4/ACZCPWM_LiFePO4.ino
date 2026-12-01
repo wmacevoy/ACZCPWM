@@ -1,5 +1,5 @@
 //
-// LiFePO4 cold-weather charge control on a 24 V AC supply
+// LiFePO4 cold-weather charge control from a 24 V AC heating circuit
 //
 // Charging a LiFePO4 cell below 0 °C plates lithium metal onto the anode,
 // which is permanent damage.  This sketch keeps the pack warm with a heater
@@ -22,14 +22,34 @@
 //  low-temperature charge cutoff, and put a thermal fuse or thermostat on
 //  the heater.  NO WARRANTY: you use this at your own risk.
 //
-// THE SUPPLY
+// THE SOURCE
 //
-//  One 24 V AC transformer, the kind that runs sprinkler valves, feeds the
-//  valves, the heater and the charger.  Class 2 transformers are limited to
-//  100 VA, so budget it: valves + heater + charger must fit.  While the
-//  pack is below 2 °C the charger is off and the heater may take its full
-//  power; while charging, the heater is limited to HEATER_SHARE_CHARGING of
-//  its power, leaving the rest for the charger.
+//  The charging source is the 24 V AC solenoid line of a home heating
+//  circuit: the zone valve or solenoid that heats a shed or a livestock
+//  waterer.  It is live only while that zone calls for heat, i.e. while
+//  the space is in use.  The rest of the time the space, and the pack, can
+//  sit below freezing.  When the zone comes on, the sketch warms the pack
+//  first and only then lets the charger run.  (A sprinkler valve line
+//  works the same way.)
+//
+//  Budget: the heater and charger share the zone's 24 V AC with its valve.
+//  Keep the total within the spare capacity of the heating transformer
+//  (often 40 VA, which also runs the boiler or furnace controls) and within
+//  the rating of whatever switches the line (the thermostat or zone-control
+//  output, often about 1 A).  For more power, let the zone line drive an
+//  isolation relay that switches a separate 24 V AC transformer for the
+//  heater and charger, which is standard HVAC practice.
+//
+//  A "power-stealing" thermostat leaks a little current through the line
+//  while it is off.  Check that the sketch reports source=off with the zone
+//  off; if it does not, the leakage is enough to look like AC.
+//
+//  Warm-up takes a while.  In a simulation of a 4S 20 Ah pack (about
+//  2.8 kJ/°C) in an insulated box (0.2 W/°C) starting at -20 °C, a 10 W pad
+//  needed about 2.5 h to reach 3.5 °C and a 20 W pad about 1.2 h; at
+//  -10 °C, 1.4 h and 0.7 h.  Short sessions may not charge at all, so size
+//  the pad to the pack and to how long the zone typically runs.  The box
+//  holds heat for hours, so sessions close together help.
 //
 //  ACZCPWM switches whole AC cycles by default.  That matters here: half-
 //  cycle switching would put DC through the shared transformer and
@@ -63,7 +83,8 @@
 //  accuracy uses up the whole margin.)
 //
 //  Power the Arduino from the battery (through a regulator), so it keeps
-//  running and keeps the charger off while the 24 V AC is absent.
+//  running and keeps the charger off while the 24 V AC is absent.  Its
+//  draw (tens of mA) is small next to what each heating session puts back.
 //
 
 #include <ACZCPWM.h>
@@ -83,9 +104,8 @@ const float HEATER_CUTOFF_C = 15.0;    // never heat above this
 // While charging, the heater gets at most this fraction of its power.
 // Size the heater and insulation so this share covers the box's heat loss
 // at your coldest ambient.  If it can't, the pack slowly cools while
-// charging, and the charger cycles off and on (about every 1.5 h in a
-// simulation of a 100 Ah pack, 20 W heater, 0.5 W/°C box at -25 °C).
-// That is still safe, just slower charging.
+// charging and the charger cycles off and on.  That is still safe, just
+// slower charging.
 const float HEATER_SHARE_CHARGING = 0.5;
 
 // PI control toward TARGET_C while charging.  A battery box is slow (hours),

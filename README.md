@@ -87,7 +87,7 @@ Other implementations of the same idea: [GyverDimmer](https://github.com/GyverLi
 
 * **ACZCPWM_Basic**: one SSR following a three-minute duty ramp.
 * **ACZCPWM_Oven**: a trimmed-down version of the [kiln](https://github.com/wmacevoy/kiln) controller: MAX31855 thermocouple, PID and a firing table.
-* **ACZCPWM_LiFePO4**: cold-weather charge control for a LiFePO4 pack on a 24 V AC (sprinkler) transformer.  Below 2 °C the charger is off and the whole source heats the pack; from 3.5 °C the charger runs and part of the source holds the pack at 4 °C.  It uses sigma-delta mode and `acPresent()` to know when the 24 V AC is there.  Full-cycle switching matters here: half-cycle switching would put DC through the shared transformer.
+* **ACZCPWM_LiFePO4**: cold-weather charge control for a LiFePO4 pack charged from the 24 V AC solenoid line of a heating zone, for example one heating a shed or a livestock waterer that sits below freezing except when in use.  The line is live only while the zone calls for heat; `acPresent()` tells the sketch when.  Below 2 °C the charger is off and the whole source heats the pack; from 3.5 °C the charger runs and part of the source holds the pack at 4 °C.  It uses sigma-delta mode.  Full-cycle switching matters here: half-cycle switching would put DC through the heating transformer.
 
 ## Supported boards
 
@@ -154,7 +154,7 @@ The H11AA1 is an optocoupler with two LEDs connected in reverse parallel, so it 
                                 ║           ║       +-------------- GND
 ```
 
-| Part | 120 V / 60 Hz | 230 V / 50 Hz | 24 V AC (sprinkler transformer) |
+| Part | 120 V / 60 Hz | 230 V / 50 Hz | 24 V AC (heating or sprinkler control) |
 |------|---------------|---------------|---------------|
 | R1, R2 (in series) | 22 kΩ, ½ W each | 47 kΩ, 1 W each | 2.2 kΩ, ¼ W each |
 | Pull-up (pin 5 to Vcc) | 47 kΩ | 47 kΩ | 47 kΩ |
